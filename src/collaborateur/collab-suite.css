@@ -1,0 +1,48 @@
+/* Espace collaborateur : registres des dîmes et tableau de bord (complète collab.css) */
+.cb .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.cb-head .cb-tabs,.cb-page>.cb-tabs{margin-bottom:16px}
+.cb-reg-tete{align-items:flex-start}.cb-reg-tete h1{margin-bottom:10px}
+.cb-droite{display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.cb-cumul{display:flex;flex-direction:column;align-items:flex-end}.cb-cumul small{color:var(--m)}.cb-cumul b{font-size:30px;color:var(--bd)}.cb-cumul i{font-style:normal;font-size:14px;color:var(--m)}
+.cb-vert{color:#0a7a45}.cb-rouge-t{color:#b42318}
+.cb-registre th,.cb-registre td{white-space:nowrap;padding:10px 12px}
+.cb-registre .cb-th-total,.cb-registre .cb-col-total{background:#eef3fd}
+.cb-registre tfoot td{font-weight:700;background:#f4f6fc;border-top:2px solid var(--ligne)}
+.cb-registre .cb-grand{background:var(--bd);color:#fff}
+.cb-trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.cb-trois.deux{grid-template-columns:2fr 1fr}.cb-trois .cb-card{margin:0}.cb-trois small{color:var(--m)}.cb-trois h2{margin:6px 0}
+.cb-prog{height:8px;background:#e7ecf8;border-radius:999px;overflow:hidden;margin:8px 0}.cb-prog i{display:block;height:100%;background:var(--b);border-radius:999px}
+.cb-prog.clair{background:rgba(255,255,255,.3)}.cb-prog.clair i{background:#fff}
+.cb-annee{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--ligne);border-radius:8px;padding:4px 8px}.cb-annee button{border:0;background:none;font-size:20px;cursor:pointer;color:var(--bd);padding:0 6px}
+.cb-main{min-width:0}
+.cb-annuel-cartes{display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr));gap:16px;margin:12px 0 16px}.cb-annuel-cartes .cb-card{margin:0;display:flex;flex-direction:column;gap:6px}.cb-annuel-cartes small{color:var(--m)}.cb-annuel-cartes b{font-size:22px}
+.cb-card.cb-bleu{background:var(--bd);color:#fff}.cb-card.cb-bleu small{color:#dbe6fb}
+.cb-pastille{align-self:flex-start;background:rgba(255,255,255,.18);padding:3px 10px;border-radius:999px;font-size:12px}
+.cb-grand-chiffre{font-size:34px!important}.cb-grand-chiffre i{font-style:normal;font-size:15px}
+.cb-champ.ligne{flex-direction:row;align-items:center;margin:0}
+.cb-courbes{width:100%;height:auto;display:block;margin:8px 0}
+.cb-legende{display:flex;gap:16px;color:var(--m);font-size:13px}.cb-legende i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.cb-legende .bl{background:#1a5cab}.cb-legende .rg{background:#a63d4a}
+.cb-pic{border-top:1px solid var(--ligne);padding-top:12px;color:var(--m)}
+.cb-pad{padding:16px 20px}
+.cb td small.cb-sous{display:block}
+@media(max-width:900px){.cb-trois,.cb-trois.deux{grid-template-columns:1fr}.cb-annuel-cartes{grid-template-columns:1fr 1fr}.cb-droite{align-items:flex-start}}
+@media print{.cb-tabs,.cb-tools,.pager{display:none}}
+/* Mon profil */
+.cb-profil{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.cb-profil>div:nth-child(2){flex:1;min-width:240px}
+.cb-profil dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 20px;margin:14px 0;padding:0;background:none}.cb-profil dt{color:var(--m)}.cb-profil dd{margin:0;font-weight:600;text-align:left}
+.cb td.nw{white-space:nowrap}
+.cb-tag.vert{background:#e4f6ec;color:#0a7a45}.cb-tag.gris{background:#eceff6;color:var(--m)}.cb-tag.orange{background:#fff1dc;color:#9a5b00}
+.cb-perms{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:12px}
+.cb-perm{border:1px solid var(--ligne);border-radius:10px;padding:12px}.cb-perm b{display:block;margin-bottom:8px}.cb-perm .cb-tag{margin:0 6px 6px 0}
+.cb-tools .cb-champ{margin:0}
+.cb-moi{display:flex;align-items:center;gap:12px;background:none;border:0;cursor:pointer;padding:4px 6px;border-radius:10px;font:inherit;color:inherit}.cb-moi:hover{background:#f4f6fc}
+.cb-bandeau{background:#fde0e0;padding:10px 28px;margin:0;font-size:14px}
+/* Actions non autorisées (même interface pour tous les collaborateurs) */
+.cb .cb-verrou,.cb .cb-verrou:disabled{background:#eceff6!important;color:#98a2b3!important;cursor:not-allowed;opacity:1}
+.cb-ic.cb-verrou{background:none!important}
+.cb-refuse{display:flex;gap:16px;align-items:center;border:1px dashed #c8d0e0;background:#f8f9fc}
+.cb-refuse.compact{padding:14px 16px}.cb-refuse b{display:block;margin-bottom:2px}
+.cb-cadenas{font-size:26px;line-height:1}
+
+/* Formulaire « Changer mon mot de passe » */
+.cb-mdp{max-width:420px;display:flex;flex-direction:column}
+.cb-mdp .cb-ok{margin-bottom:12px}

@@ -1,0 +1,348 @@
+// Point d'accès unique aux données de l'espace Pasteur : appels à l'API Laravel (dossier EEAD).
+// Les écrans gardent leurs formes de données ; ce fichier convertit les réponses de l'API.
+import { MODELES, PARAMETRES } from './demo'
+import { api, dateLocale, envoyerFichier, heureLocale, ouvrirFichier, telecharger, tout } from './http'
+import { nomAuteur } from './apiTypes'
+import type { BDepense, BDime, BFidele, BHistorique, BOffrande, BUser } from './apiTypes'
+import type {
+  Categorie, Collaborateur, DashboardData, Depense, NouvelleDepense, DimesData, EntreeJournal, Fidele, JournalData, MajFidele, ModePaiement,
+  NouveauCollaborateur, NouveauFidele, NouveauVersement, NouvelleOffrande, Offrande, OffrandesData, Parametres, Perms,
+  RapportData, TypeAction,
+} from './types'
+
+const erreur = (e: unknown, defaut: string): string => (e instanceof Error ? e.message : defaut)
+const iso = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const fcfa = (n: number): string => new Intl.NumberFormat('fr-FR').format(n) + ' FCFA'
+const MOIS_COURTS = ['Janv', 'Févr', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sept', 'Oct', 'Nov', 'Déc']
+
+// ---------------------------------------------------------------- Fidèles
+const dimesValides = async (): Promise<BDime[]> => (await tout<BDime>('/dimes')).filter((d) => !d.annulee)
+
+const versFidele = (f: BFidele, dimes: BDime[] = []): Fidele => ({
+  id: f.id, carnet: f.numero_carnet, nom: f.nom, prenom: f.prenom, departement: f.departement ?? '',
+  telephone: f.telephone ?? '', email: f.email ?? '', adresse: f.adresse ?? f.quartier ?? '',
+  membre: f.statut === 'Membre', adhesion: f.date_adhesion ?? f.created_at.slice(0, 10),
+  contributions: dimes.filter((d) => d.fidele_id === f.id).slice(0, 5)
+    .map((d) => ({ libelle: `Dîme (${d.mode_paiement})`, date: d.date_collecte.slice(0, 10), montant: Number(d.montant) })),
+})
+
+export async function getFideles(): Promise<Fidele[]> {
+  const [fideles, dimes] = await Promise.all([tout<BFidele>('/fideles'), dimesValides()])
+  return fideles.map((f) => versFidele(f, dimes))
+}
+
+export async function addFidele(n: NouveauFidele): Promise<{ ok: boolean; fidele?: Fidele; erreur?: string }> {
+  try {
+    const f = await api<BFidele>('/fideles', { method: 'POST', body: { nom: n.nom, prenom: n.prenom, numero_carnet: n.carnet, telephone: n.telephone, departement: n.departement } })
+    return { ok: true, fidele: versFidele(f) }
+  } catch (e) { return { ok: false, erreur: erreur(e, "L'enregistrement a échoué.") } }
+}
+
+export async function updateFidele(id: string, maj: MajFidele): Promise<{ ok: boolean; fidele?: Fidele; erreur?: string }> {
+  try {
+    const corps: Record<string, unknown> = {}
+    if (maj.nom !== undefined) corps.nom = maj.nom
+    if (maj.prenom !== undefined) corps.prenom = maj.prenom
+    if (maj.carnet !== undefined) corps.numero_carnet = maj.carnet
+    if (maj.telephone !== undefined) corps.telephone = maj.telephone
+    if (maj.departement !== undefined) corps.departement = maj.departement
+    if (maj.email !== undefined) corps.email = maj.email || null
+    if (maj.adresse !== undefined) corps.adresse = maj.adresse || null
+    if (maj.membre !== undefined) corps.statut = maj.membre ? 'Membre' : null
+    const f = await api<BFidele>(`/fideles/${id}`, { method: 'PUT', body: corps })
+    const dimes = (await tout<BDime>('/dimes', { fidele_id: id })).filter((d) => !d.annulee)
+    return { ok: true, fidele: versFidele(f, dimes) }
+  } catch (e) { return { ok: false, erreur: erreur(e, 'La modification a échoué.') } }
+}
+
+// ---------------------------------------------------------------- Collaborateurs
+const versCollab = (u: BUser): Collaborateur => ({
+  id: u.id, nom: u.nom, prenom: u.prenom, email: u.email, role: u.fonction || 'Collaborateur', actif: u.is_active, admin: false,
+  telephone: u.telephone ?? '', permissions: (u.permissions ?? {}) as Perms, derniereConnexion: u.derniere_connexion,
+  motDePasse: u.mot_de_passe_temporaire ?? null,
+})
+
+export async function getCollaborateurs(): Promise<Collaborateur[]> {
+  return (await tout<BUser>('/users')).map(versCollab)
+}
+
+/** Le rôle choisi applique son modèle de permissions (§3.3) ; le pasteur ajuste ensuite. */
+export async function addCollaborateur(n: NouveauCollaborateur): Promise<{ ok: boolean; collaborateur?: Collaborateur; erreur?: string }> {
+  try {
+    const u = await api<BUser>('/users', { method: 'POST', body: { nom: n.nom, prenom: n.prenom, email: n.email, telephone: n.telephone, fonction: n.role, permissions: MODELES[n.role] ?? {} } })
+    return { ok: true, collaborateur: versCollab(u) }
+  } catch (e) { return { ok: false, erreur: erreur(e, "L'ajout a échoué.") } }
+}
+
+export async function getPermissions(c: Collaborateur): Promise<Perms> {
+  const u = await api<BUser>(`/users/${c.id}`)
+  return structuredClone((u.permissions ?? {}) as Perms)
+}
+
+export async function savePermissions(c: Collaborateur, perms: Perms): Promise<{ ok: boolean }> {
+  try { await api(`/users/${c.id}/permissions`, { method: 'PUT', body: { permissions: perms } }); return { ok: true } } catch { return { ok: false } }
+}
+
+/** Active / désactive un compte (RM-08). */
+export async function basculerCollaborateur(c: Collaborateur): Promise<{ ok: boolean; actif?: boolean; erreur?: string }> {
+  try { const r = await api<{ is_active: boolean }>(`/users/${c.id}/toggle`, { method: 'PATCH' }); return { ok: true, actif: r.is_active } } catch (e) { return { ok: false, erreur: erreur(e, 'Échec.') } }
+}
+
+/** Nouveau mot de passe temporaire à communiquer au collaborateur (§5.5). */
+export async function reinitialiserMotDePasse(c: Collaborateur): Promise<{ ok: boolean; motDePasse?: string; erreur?: string }> {
+  try { const r = await api<{ mot_de_passe_temporaire: string }>(`/users/${c.id}/reinitialiser`, { method: 'POST' }); return { ok: true, motDePasse: r.mot_de_passe_temporaire } } catch (e) { return { ok: false, erreur: erreur(e, 'Échec.') } }
+}
+
+// ---------------------------------------------------------------- Dîmes
+export async function addVersement(v: NouveauVersement): Promise<{ ok: boolean; erreur?: string }> {
+  try {
+    await api('/dimes', { method: 'POST', body: { fidele_id: v.fideleId, date_collecte: v.date, montant: v.montant, mode_paiement: v.mode ?? 'Espèces' } })
+    return { ok: true }
+  } catch (e) { return { ok: false, erreur: erreur(e, "L'enregistrement a échoué.") } }
+}
+
+export async function getDimes(): Promise<DimesData> {
+  const [fideles, dimes] = await Promise.all([tout<BFidele>('/fideles'), dimesValides()])
+  return {
+    totalFideles: fideles.length,
+    membres: fideles.map((f) => ({ id: f.id, carnet: f.numero_carnet, nom: f.nom, prenom: f.prenom })).sort((a, b) => a.carnet.localeCompare(b.carnet)),
+    versements: dimes.map((d) => ({ fideleId: d.fidele_id, date: d.date_collecte.slice(0, 10), montant: Number(d.montant) })),
+  }
+}
+
+// ---------------------------------------------------------------- Tableau de bord (calculé à partir des opérations)
+const quand = (isoDate: string): string => {
+  const d = new Date(isoDate)
+  const auj = iso(new Date())
+  const hier = iso(new Date(Date.now() - 86400000))
+  const h = d.toTimeString().slice(0, 5)
+  const jour = iso(d)
+  return jour === auj ? `Aujourd'hui, ${h}` : jour === hier ? `Hier, ${h}` : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+const initialesDe = (nom: string): string => nom.split(/[\s-]+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase()
+
+export async function getDashboard(): Promise<DashboardData> {
+  const [dimes, offrandes, histo, deps] = await Promise.all([dimesValides(), tout<BOffrande>('/offrandes'), api<{ data: BHistorique[] }>('/historiques', { query: { per_page: 6 } }), toutesDepenses()])
+  const sorties = deps.map((x) => ({ montant: x.montant, date_collecte: x.date_depense }))
+  const offr = offrandes.filter((o) => !o.annulee)
+  const maintenant = new Date()
+  const cleMois = (k: number): string => { const d = new Date(maintenant.getFullYear(), maintenant.getMonth() - k, 1); return iso(d).slice(0, 7) }
+  const somme = (l: { montant: string; date_collecte: string }[], mois: string) => l.filter((x) => x.date_collecte.startsWith(mois)).reduce((s, x) => s + Number(x.montant), 0)
+  const tend = (l: { montant: string; date_collecte: string }[]) => { const a = somme(l, cleMois(0)), b = somme(l, cleMois(1)); return b ? Math.round(((a - b) / b) * 1000) / 10 : 0 }
+  const annee = String(maintenant.getFullYear())
+  const totalAnnee = (l: { montant: string; date_collecte: string }[]) => l.filter((x) => x.date_collecte.startsWith(annee)).reduce((s, x) => s + Number(x.montant), 0)
+
+  const transactions = [
+    ...dimes.map((d) => ({ id: d.id, nom: d.fidele ? `${d.fidele.prenom} ${d.fidele.nom}` : 'Fidèle', categorie: 'Dîme' as const, t: d.created_at, montant: Number(d.montant) })),
+    ...offr.map((o) => ({ id: o.id, nom: `Offrande — ${o.seance ?? o.description ?? 'culte'}`, categorie: 'Offrande' as const, t: o.created_at, montant: Number(o.montant) })),
+  ].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 6).map(({ t, ...x }) => ({ ...x, quand: quand(t) }))
+
+  return {
+    dimes: { total: totalAnnee(dimes), tendance: tend(dimes) },
+    offrandes: { total: totalAnnee(offr), tendance: tend(offr) },
+    dons: { total: 0, tendance: 0 }, // module Dons pas encore disponible dans l'API
+    depenses: { total: totalAnnee(sorties), tendance: tend(sorties) },
+    solde: { entrees: somme(dimes, cleMois(0)) + somme(offr, cleMois(0)), sorties: somme(sorties, cleMois(0)) },
+    mois: Array.from({ length: 12 }, (_, i) => { const k = cleMois(11 - i); return { label: MOIS_COURTS[Number(k.slice(5, 7)) - 1], total: somme(dimes, k) + somme(offr, k), sorties: somme(sorties, k) } }),
+    transactions,
+    activites: histo.data.map((h) => { const nom = h.user ? `${h.user.prenom} ${h.user.nom}` : 'Système'; return { id: h.id, initiales: initialesDe(nom), nom, action: h.details?.description ?? h.action.replace(/_/g, ' '), quand: quand(h.created_at) } }),
+  }
+}
+
+// ---------------------------------------------------------------- Paramètres (§5.8)
+interface BParametres { eglise: Parametres['eglise']; notifications: Parametres['notifications']; securite: { doubleFacteur: boolean } }
+
+export async function getParametres(): Promise<Parametres> {
+  const [x, me] = await Promise.all([api<BParametres>('/parametres'), api<BUser>('/auth/me')])
+  return {
+    ...structuredClone(PARAMETRES),
+    eglise: { ...PARAMETRES.eglise, ...x.eglise },
+    notifications: { ...PARAMETRES.notifications, ...x.notifications },
+    pasteur: { nom: me.nom, prenom: me.prenom, email: me.email, telephone: me.telephone ?? '', doubleFacteur: !!x.securite?.doubleFacteur },
+  }
+}
+
+/** Enregistre les paramètres de l'église et, s'ils ont changé, le nom / prénom / email de connexion du pasteur. */
+export async function saveParametres(p: Parametres, avant?: Parametres): Promise<{ ok: boolean; erreur?: string; emailModifie?: boolean }> {
+  try {
+    await api('/parametres', { method: 'PUT', body: { eglise: p.eglise, notifications: p.notifications, securite: { doubleFacteur: p.pasteur.doubleFacteur } } })
+    const a = avant?.pasteur
+    const champs = ['nom', 'prenom', 'email', 'telephone'] as const
+    if (!a || champs.some((k) => p.pasteur[k] !== a[k])) {
+      await api('/auth/profil', { method: 'PUT', body: { nom: p.pasteur.nom.trim(), prenom: p.pasteur.prenom.trim(), email: p.pasteur.email.trim().toLowerCase(), telephone: p.pasteur.telephone.trim() || null } })
+    }
+    return { ok: true, emailModifie: !!a && a.email.trim().toLowerCase() !== p.pasteur.email.trim().toLowerCase() }
+  } catch (e) { return { ok: false, erreur: erreur(e, "Les paramètres n'ont pas pu être enregistrés.") } }
+}
+// ---------------------------------------------------------------- Sauvegarde (pasteur)
+export interface InfoSauvegarde { date: string | null; par: string | null }
+export async function getDerniereSauvegarde(): Promise<InfoSauvegarde> {
+  try { return await api<InfoSauvegarde>('/sauvegardes/derniere') } catch { return { date: null, par: null } }
+}
+/** Le serveur prépare l'archive complète ; elle se télécharge sur l'appareil du pasteur. */
+export async function sauvegarderMaintenant(): Promise<{ ok: boolean; fichier?: string; erreur?: string }> {
+  try { return { ok: true, fichier: await telecharger('/sauvegardes', 'POST', 'sauvegarde-eead.zip') } } catch (e) { return { ok: false, erreur: erreur(e, 'La sauvegarde a échoué.') } }
+}
+
+// ---------------------------------------------------------------- Plages horaires (pasteur)
+export interface Plage { id: string; jour_semaine: number; jour: string; heure_debut: string; heure_fin: string; is_active: boolean }
+export interface EtatHoraires { actif: boolean; plages: Plage[] }
+type R<T = undefined> = Promise<{ ok: boolean; erreur?: string; valeur?: T }>
+const essayer = async <T,>(f: () => Promise<T>, defaut: string): R<T> => {
+  try { return { ok: true, valeur: await f() } } catch (e) { return { ok: false, erreur: erreur(e, defaut) } }
+}
+export const getHoraires = (): Promise<EtatHoraires> => api<EtatHoraires>('/horaires')
+export const definirControleHoraires = (actif: boolean): R<EtatHoraires> =>
+  essayer(() => api<EtatHoraires>('/horaires/controle/etat', { method: 'PUT', body: { actif } }), 'Échec de la modification.')
+export const ajouterPlage = (p: { jour_semaine: number; heure_debut: string; heure_fin: string }): R<Plage> =>
+  essayer(() => api<Plage>('/horaires', { method: 'POST', body: p }), "L'ajout de la plage a échoué.")
+export const modifierPlage = (id: string, p: { jour_semaine: number; heure_debut: string; heure_fin: string }): R<Plage> =>
+  essayer(() => api<Plage>(`/horaires/${id}`, { method: 'PUT', body: p }), 'La modification a échoué.')
+export const basculerPlage = (id: string): R<Plage> =>
+  essayer(() => api<Plage>(`/horaires/${id}/toggle`, { method: 'PATCH' }), 'La modification a échoué.')
+export const supprimerPlage = (id: string): R<unknown> =>
+  essayer(() => api(`/horaires/${id}`, { method: 'DELETE' }), 'La suppression a échoué.')
+
+export async function changePassword(ancien: string, nouveau: string): Promise<{ ok: boolean; erreur?: string }> {
+  try { await api('/auth/mot-de-passe', { method: 'PUT', body: { ancien, nouveau } }); return { ok: true } } catch (e) { return { ok: false, erreur: erreur(e, 'Échec du changement de mot de passe.') } }
+}
+
+// ---------------------------------------------------------------- Offrandes
+const CATEGORIES: Categorie[] = ['Culte Principal', 'Projet / Construction', 'Culte Jeunesse', 'Action de grâce']
+const versOffrande = (o: BOffrande): Offrande => ({
+  id: o.id, date: o.date_collecte.slice(0, 10),
+  categorie: (CATEGORIES.includes(o.categorie as Categorie) ? o.categorie : 'Culte Principal') as Categorie,
+  detail: o.seance ?? '', montant: Number(o.montant), mode: o.mode_paiement as ModePaiement, note: o.description ?? '',
+  annulee: o.annulee, motifAnnulation: o.motif_annulation ?? undefined,
+})
+const versCorpsOffrande = (n: NouvelleOffrande) => ({ date_collecte: n.date, categorie: n.categorie, seance: n.detail || null, montant: n.montant, mode_paiement: n.mode, description: n.note || null })
+
+export async function getOffrandes(): Promise<OffrandesData> {
+  const entrees = (await tout<BOffrande>('/offrandes')).map(versOffrande)
+  // Les indicateurs du mois sont recalculés par l'écran ; projetsPct = avancement de campagne (à paramétrer)
+  return { total: entrees.length, stats: { totalMois: 0, tendance: 0, culte: 0, nbCultes: 0, projets: 0, projetsPct: 0, mobilePct: 0 }, entrees }
+}
+export async function addOffrande(n: NouvelleOffrande): Promise<{ ok: boolean; erreur?: string }> {
+  try { await api('/offrandes', { method: 'POST', body: versCorpsOffrande(n) }); return { ok: true } } catch (e) { return { ok: false, erreur: erreur(e, "L'enregistrement a échoué.") } }
+}
+export async function updateOffrande(id: string, n: NouvelleOffrande): Promise<{ ok: boolean; erreur?: string }> {
+  try { await api(`/offrandes/${id}`, { method: 'PUT', body: versCorpsOffrande(n) }); return { ok: true } } catch (e) { return { ok: false, erreur: erreur(e, 'La modification a échoué.') } }
+}
+/** Annulation avec motif, jamais de suppression (§3.3). */
+export async function annulerOffrande(id: string, motif: string): Promise<{ ok: boolean; erreur?: string }> {
+  try { await api(`/offrandes/${id}/annuler`, { method: 'POST', body: { motif } }); return { ok: true } } catch (e) { return { ok: false, erreur: erreur(e, "L'annulation a échoué.") } }
+}
+
+// ---------------------------------------------------------------- Journal d'activité
+const MODULES: Record<string, string> = { Dime: 'Dîmes', Offrande: 'Offrandes', Fidele: 'Fidèles', User: 'Comptes', Cloture: 'Dîmes', Depense: 'Dépenses' }
+const typeAction = (a: string): TypeAction =>
+  a === 'connexion' ? 'Connexion' : a.endsWith('_annulee') ? 'Annulation' : a === 'caisse_cloturee' ? 'Validation'
+    : /(enregistree|cree|creee)$/.test(a) ? 'Création' : 'Modification'
+
+export async function getJournal(): Promise<JournalData> {
+  const h = await tout<BHistorique>('/historiques')
+  const entrees: EntreeJournal[] = h.map((x) => ({
+    id: x.id, date: `${dateLocale(x.created_at)}T${heureLocale(x.created_at).slice(0, 5)}`,
+    utilisateur: x.user ? `${x.user.prenom} ${x.user.nom}` : 'Système', email: x.user?.email ?? '',
+    action: typeAction(x.action), module: MODULES[(x.model_type ?? '').split('\\').pop() ?? ''] ?? 'Autre',
+    description: x.details?.description ?? x.action.replace(/_/g, ' '),
+  }))
+  const auj = iso(new Date())
+  return {
+    total: entrees.length,
+    stats: {
+      aujourdhui: entrees.filter((e) => e.date.startsWith(auj)).length,
+      critiques: entrees.filter((e) => e.action === 'Modification' || e.action === 'Annulation').length,
+      actifs: new Set(entrees.filter((e) => e.date >= iso(new Date(Date.now() - 30 * 86400000))).map((e) => e.utilisateur)).size,
+    },
+    entrees,
+  }
+}
+
+// ---------------------------------------------------------------- Rapports (mois)
+export async function getRapport(mois: string): Promise<RapportData> {
+  const [a, m] = mois.split('-')
+  const q = { annee: a, mois: Number(m) }
+  const [dimes, offrandes, deps] = await Promise.all([tout<BDime>('/dimes', q), tout<BOffrande>('/offrandes', q), toutesDepenses(q)])
+  const d = dimes.filter((x) => !x.annulee)
+  const o = offrandes.filter((x) => !x.annulee)
+  const semaine = (date: string) => Math.min(4, Math.floor((Number(date.slice(8, 10)) - 1) / 7))
+  const semaines = [0, 0, 0, 0, 0]
+  d.forEach((x) => { semaines[semaine(x.date_collecte)] += Number(x.montant) })
+  o.forEach((x) => { semaines[semaine(x.date_collecte)] += Number(x.montant) })
+  const semainesSorties = [0, 0, 0, 0, 0]
+  deps.forEach((x) => { semainesSorties[semaine(x.date_depense)] += Number(x.montant) })
+  const transactions = [
+    ...d.map((x) => ({ id: x.id, date: `${x.date_collecte.slice(0, 10)}T${heureLocale(x.created_at).slice(0, 5)}`, type: 'Dîme' as const,
+      donateur: x.fidele ? `${x.fidele.prenom} ${x.fidele.nom}` : 'Fidèle', detail: x.fidele ? `Carnet ${x.fidele.numero_carnet}` : undefined,
+      collaborateur: nomAuteur(x.enregistre_par), methode: x.mode_paiement, montant: Number(x.montant) })),
+    ...o.map((x) => ({ id: x.id, date: `${x.date_collecte.slice(0, 10)}T${heureLocale(x.created_at).slice(0, 5)}`, type: 'Offrande' as const,
+      donateur: 'Offrande du culte', detail: x.seance ?? x.description ?? undefined,
+      collaborateur: nomAuteur(x.enregistre_par), methode: x.mode_paiement, montant: Number(x.montant) })),
+  ].sort((x, y) => y.date.localeCompare(x.date))
+  const total = (l: { montant: string }[]) => l.reduce((s, x) => s + Number(x.montant), 0)
+  return {
+    total: transactions.length,
+    totaux: { dimes: total(d), offrandes: total(o), dons: 0, depenses: total(deps) },
+    semaines,
+    semainesSorties,
+    tauxValidation: dimes.length + offrandes.length ? Math.round(((d.length + o.length) / (dimes.length + offrandes.length)) * 1000) / 10 : 100,
+    transactions,
+  }
+}
+
+/** Montant formaté (utilisé par les messages). */
+export const formatFcfa = fcfa
+
+// ---------------------------------------------------------------- Dépenses (sorties)
+/** Dépenses de la période ; liste vide si l'utilisateur n'a pas la permission de les voir. */
+const toutesDepenses = async (q: Record<string, string | number> = {}): Promise<BDepense[]> => {
+  try { return await tout<BDepense>('/depenses', q) } catch { return [] }
+}
+const versDepense = (x: BDepense): Depense => ({
+  id: x.id, titre: x.titre, montant: Number(x.montant), date: x.date_depense.slice(0, 10), categorie: x.categorie ?? '',
+  beneficiaire: x.beneficiaire ?? '', description: x.description ?? '', justificatif: !!x.justificatif_path,
+  auteurId: x.user_id, auteur: nomAuteur(x.enregistre_par),
+})
+/** Dépenses d'un mois (« 2026-11 »), les plus récentes d'abord. */
+export async function getDepenses(mois: string): Promise<Depense[]> {
+  const [a, m] = mois.split('-')
+  return (await tout<BDepense>('/depenses', { annee: a, mois: Number(m) })).map(versDepense)
+}
+/** Catégories déjà utilisées (proposées pendant la saisie). */
+export async function getCategoriesDepenses(): Promise<string[]> {
+  try { return await api<string[]>('/depenses/categories') } catch { return [] }
+}
+const corpsDepense = (n: NouvelleDepense) => ({
+  titre: n.titre.trim(), montant: n.montant, date_depense: n.date, categorie: n.categorie.trim() || null,
+  beneficiaire: n.beneficiaire.trim() || null, description: n.description.trim() || null,
+})
+export async function ajouterDepense(n: NouvelleDepense, fichier?: File | null): Promise<{ ok: boolean; erreur?: string }> {
+  try {
+    const d = await api<BDepense>('/depenses', { method: 'POST', body: corpsDepense(n) })
+    if (fichier) { try { await envoyerFichier(`/depenses/${d.id}/justificatif`, 'fichier', fichier) } catch (e) { return { ok: true, erreur: `Dépense enregistrée, mais le justificatif n'a pas pu être joint : ${erreur(e, 'échec')}` } } }
+    return { ok: true }
+  } catch (e) { return { ok: false, erreur: erreur(e, "L'enregistrement a échoué.") } }
+}
+export async function modifierDepense(id: string, n: NouvelleDepense, fichier?: File | null, motif?: string): Promise<{ ok: boolean; erreur?: string }> {
+  try {
+    await api(`/depenses/${id}`, { method: 'PUT', body: { ...corpsDepense(n), motif: motif?.trim() || null } })
+    if (fichier) await envoyerFichier(`/depenses/${id}/justificatif`, 'fichier', fichier)
+    return { ok: true }
+  } catch (e) { return { ok: false, erreur: erreur(e, 'La modification a échoué.') } }
+}
+export async function supprimerDepense(id: string): Promise<{ ok: boolean; erreur?: string }> {
+  try { await api(`/depenses/${id}`, { method: 'DELETE' }); return { ok: true } } catch (e) { return { ok: false, erreur: erreur(e, 'La suppression a échoué.') } }
+}
+export const voirJustificatif = (id: string): Promise<void> => ouvrirFichier(`/depenses/${id}/justificatif`)
+
+/** Total des dépenses de chacun des 12 derniers mois (le plus ancien d'abord ; le dernier = mois en cours). */
+export async function getDepensesParMois(): Promise<{ cle: string; label: string; total: number }[]> {
+  const toutes = await tout<BDepense>('/depenses')
+  const m = new Date()
+  return Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(m.getFullYear(), m.getMonth() - (11 - i), 1)
+    const cle = iso(d).slice(0, 7)
+    return { cle, label: MOIS_COURTS[d.getMonth()], total: toutes.filter((x) => x.date_depense.startsWith(cle)).reduce((s, x) => s + Number(x.montant), 0) }
+  })
+}
