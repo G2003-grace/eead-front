@@ -30,6 +30,8 @@ export interface Collaborateur {
   permissions?: Perms
   derniereConnexion?: string | null
   motDePasse?: string | null // mot de passe temporaire, renvoyé une seule fois à la création
+  emailEnvoye?: boolean
+  emailErreur?: string | null
 }
 
 export interface Profil { id?: string; nom: string; prenom: string; role: string; actif?: boolean }

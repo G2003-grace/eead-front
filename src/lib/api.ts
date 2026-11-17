@@ -60,6 +60,7 @@ const versCollab = (u: BUser): Collaborateur => ({
   id: u.id, nom: u.nom, prenom: u.prenom, email: u.email, role: u.fonction || 'Collaborateur', actif: u.is_active, admin: false,
   telephone: u.telephone ?? '', permissions: (u.permissions ?? {}) as Perms, derniereConnexion: u.derniere_connexion,
   motDePasse: u.mot_de_passe_temporaire ?? null,
+  emailEnvoye: u.email_envoye, emailErreur: u.email_erreur ?? null,
 })
 
 export async function getCollaborateurs(): Promise<Collaborateur[]> {
@@ -89,8 +90,8 @@ export async function basculerCollaborateur(c: Collaborateur): Promise<{ ok: boo
 }
 
 /** Nouveau mot de passe temporaire à communiquer au collaborateur (§5.5). */
-export async function reinitialiserMotDePasse(c: Collaborateur): Promise<{ ok: boolean; motDePasse?: string; erreur?: string }> {
-  try { const r = await api<{ mot_de_passe_temporaire: string }>(`/users/${c.id}/reinitialiser`, { method: 'POST' }); return { ok: true, motDePasse: r.mot_de_passe_temporaire } } catch (e) { return { ok: false, erreur: erreur(e, 'Échec.') } }
+export async function reinitialiserMotDePasse(c: Collaborateur): Promise<{ ok: boolean; motDePasse?: string; emailEnvoye?: boolean; emailErreur?: string | null; erreur?: string }> {
+  try { const r = await api<{ mot_de_passe_temporaire: string; email_envoye?: boolean; email_erreur?: string | null }>(`/users/${c.id}/reinitialiser`, { method: 'POST' }); return { ok: true, motDePasse: r.mot_de_passe_temporaire, emailEnvoye: r.email_envoye, emailErreur: r.email_erreur } } catch (e) { return { ok: false, erreur: erreur(e, 'Échec.') } }
 }
 
 // ---------------------------------------------------------------- Dîmes
@@ -333,6 +334,10 @@ export async function modifierDepense(id: string, n: NouvelleDepense, fichier?: 
 }
 export async function supprimerDepense(id: string): Promise<{ ok: boolean; erreur?: string }> {
   try { await api(`/depenses/${id}`, { method: 'DELETE' }); return { ok: true } } catch (e) { return { ok: false, erreur: erreur(e, 'La suppression a échoué.') } }
+}
+/** Envoie un email d'essai au pasteur (vérifie la configuration Gmail). */
+export async function testerEmail(): Promise<{ ok: boolean; message: string }> {
+  try { const r = await api<{ message: string }>('/parametres/test-email', { method: 'POST' }); return { ok: true, message: r.message } } catch (e) { return { ok: false, message: erreur(e, "L'email n'a pas pu être envoyé.") } }
 }
 export const voirJustificatif = (id: string): Promise<void> => ouvrirFichier(`/depenses/${id}/justificatif`)
 

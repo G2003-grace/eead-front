@@ -48,7 +48,8 @@ export function VueDepenses({ peutAjouter, peutModifier, estPasteur }: Props) {
       setListe(l); setPrec(p.reduce((s, x) => s + x.montant, 0)); setHistorique(h); setErreur('')
     } catch (e) { setErreur(e instanceof Error ? e.message : 'Chargement impossible.'); setListe([]) }
   }, [mois])
-  useEffect(() => { void charger() }, [charger])
+  // Chargement lancé juste après l'affichage (et annulé si le composant disparaît entre-temps)
+  useEffect(() => { const t = setTimeout(() => { void charger() }, 0); return () => clearTimeout(t) }, [charger])
   useActualisation(() => { void charger() }) // mise à jour automatique (saisies des collaborateurs, retour sur l'onglet)
 
   const cats = useMemo(() => [...new Set((liste ?? []).map((d) => d.categorie).filter(Boolean))].sort(), [liste])

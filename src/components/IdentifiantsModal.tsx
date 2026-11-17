@@ -7,6 +7,9 @@ interface Props {
   telephone?: string
   motDePasse: string
   nouveau: boolean // true : création du compte ; false : réinitialisation
+  /** Résultat de l'envoi automatique des identifiants par email */
+  emailEnvoye?: boolean
+  emailErreur?: string | null
   onClose: () => void
 }
 
@@ -14,7 +17,7 @@ interface Props {
  * Affiche les identifiants d'un collaborateur après la création du compte ou une réinitialisation,
  * avec un message prêt à envoyer (copie, WhatsApp, email). Le mot de passe n'est affiché qu'une fois.
  */
-export default function IdentifiantsModal({ prenom, nom, email, telephone, motDePasse, nouveau, onClose }: Props) {
+export default function IdentifiantsModal({ prenom, nom, email, telephone, motDePasse, nouveau, emailEnvoye, emailErreur, onClose }: Props) {
   const [copie, setCopie] = useState('')
   const adresse = window.location.origin
 
@@ -55,6 +58,9 @@ Que Dieu vous bénisse.`
           <button type="button" className="x" aria-label="Fermer" onClick={onClose}>×</button>
         </div>
 
+        {emailEnvoye
+          ? <p className="ok" role="status">✓ Email envoyé à {email} avec ses identifiants. Vous pouvez aussi les transmettre par WhatsApp ci-dessous.</p>
+          : <p className="err" role="alert">L'email n'a pas pu partir{emailErreur ? ` : ${emailErreur}` : '.'} Transmettez le mot de passe vous-même (WhatsApp ou copie).</p>}
         <p className="sub">Communiquez ces identifiants à {prenom}. <b>Le mot de passe ne sera plus affiché après la fermeture de cette fenêtre.</b></p>
 
         <dl className="ids">

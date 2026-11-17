@@ -20,7 +20,7 @@ export default function Collaborateurs() {
   const [msg, setMsg] = useState('')
   const [ajout, setAjout] = useState(false)
   const [modele, setModele] = useState('')
-  const [identifiants, setIdentifiants] = useState<{ c: Collaborateur; mdp: string; nouveau: boolean } | null>(null)
+  const [identifiants, setIdentifiants] = useState<{ c: Collaborateur; mdp: string; nouveau: boolean; emailEnvoye?: boolean; emailErreur?: string | null } | null>(null)
 
   const choisir = async (c: Collaborateur) => {
     setSel(c)
@@ -57,7 +57,7 @@ export default function Collaborateurs() {
     void choisir(c)
     setMsg(`${c.prenom} ${c.nom} a été ajouté(e) comme collaborateur.`)
     // Le mot de passe temporaire n'est affiché qu'une fois : fenêtre avec le message à envoyer
-    if (c.motDePasse) setIdentifiants({ c, mdp: c.motDePasse, nouveau: true })
+    if (c.motDePasse) setIdentifiants({ c, mdp: c.motDePasse, nouveau: true, emailEnvoye: c.emailEnvoye, emailErreur: c.emailErreur })
   }
 
   const activer = async () => {
@@ -73,7 +73,7 @@ export default function Collaborateurs() {
   const reinitialiser = async () => {
     if (!sel || !(await confirmer(`Générer un nouveau mot de passe pour ${sel.prenom} ${sel.nom} ? L'ancien ne fonctionnera plus.`, { titre: 'Nouveau mot de passe', confirmer: 'Générer' }))) return
     const r = await reinitialiserMotDePasse(sel)
-    if (r.ok && r.motDePasse) { setMsg(`Mot de passe de ${sel.prenom} ${sel.nom} réinitialisé.`); setIdentifiants({ c: sel, mdp: r.motDePasse, nouveau: false }) }
+    if (r.ok && r.motDePasse) { setMsg(`Mot de passe de ${sel.prenom} ${sel.nom} réinitialisé.`); setIdentifiants({ c: sel, mdp: r.motDePasse, nouveau: false, emailEnvoye: r.emailEnvoye, emailErreur: r.emailErreur }) }
     else setMsg(r.erreur ?? 'Échec.')
   }
 
@@ -148,7 +148,7 @@ export default function Collaborateurs() {
       {ajout && <CollaborateurForm onClose={() => setAjout(false)} onSaved={handleCollabSaved} />}
       {identifiants && (
         <IdentifiantsModal prenom={identifiants.c.prenom} nom={identifiants.c.nom} email={identifiants.c.email} telephone={identifiants.c.telephone}
-          motDePasse={identifiants.mdp} nouveau={identifiants.nouveau} onClose={() => setIdentifiants(null)} />
+          motDePasse={identifiants.mdp} nouveau={identifiants.nouveau} emailEnvoye={identifiants.emailEnvoye} emailErreur={identifiants.emailErreur} onClose={() => setIdentifiants(null)} />
       )}
     </div>
   )

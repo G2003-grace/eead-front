@@ -5,6 +5,7 @@ import type { InfoSauvegarde } from '../lib/api'
 import type { Parametres as P } from '../lib/types'
 import PlagesHoraires from '../components/PlagesHoraires'
 import ReglageSons from '../components/ReglageSons'
+import TestEmail from '../components/TestEmail'
 
 const SECTIONS = [
   { id: 'eglise', label: "Informations de l'Église" },
@@ -134,6 +135,7 @@ export default function Parametres() {
             {SECTIONS.map((s) => <button key={s.id} className={actif === s.id ? 'on' : ''} onClick={() => aller(s.id)}>{s.label}</button>)}
           </nav>
           <ReglageSons className="card" />
+          <TestEmail />
           <div className="card aide"><b>Besoin d'assistance ?</b><p>Consultez le manuel du trésorier ou contactez le support technique pour toute modification majeure de structure.</p></div>
         </aside>
 

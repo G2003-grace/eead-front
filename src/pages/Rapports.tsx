@@ -4,11 +4,12 @@ import { fcfa, aujourdhui } from '../lib/config'
 import { telechargerCsv } from '../lib/export'
 import Pager from '../components/Pager'
 import type { RapportData } from '../lib/types'
-import Courbe, { AMBRE, BLEU, SARCELLE } from '../components/Courbe'
+import GraphiqueSemaines from '../components/GraphiqueSemaines'
 import RapportsDimes from './RapportsDimes'
 import { useActualisation } from '../lib/useActualisation'
 
 const PAGE = 10
+const moisAvant = (m: string): string => { const [a, n] = m.split('-').map(Number); const d = new Date(a, n - 2, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }
 const pct = (n: number, t: number): string => (t ? ((n / t) * 100).toFixed(1) : '0') + '%'
 const quand = (iso: string): string => new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
@@ -16,11 +17,16 @@ const quand = (iso: string): string => new Date(iso).toLocaleString('fr-FR', { d
 function VueFinanciere() {
   const [mois, setMois] = useState(() => aujourdhui().slice(0, 7))
   const [d, setD] = useState<RapportData | null>(null)
+  const [prec, setPrec] = useState<{ entrees: number; sorties: number } | undefined>()
   const [type, setType] = useState('')
   const [collab, setCollab] = useState('')
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
-  const charger = useCallback(() => { void getRapport(mois).then(setD).catch(() => undefined) }, [mois])
+  const charger = useCallback(() => {
+    void getRapport(mois).then(setD).catch(() => undefined)
+    // Mois précédent : pour la comparaison « entrées +12 %, dépenses −5 % »
+    void getRapport(moisAvant(mois)).then((r) => setPrec({ entrees: r.totaux.dimes + r.totaux.offrandes + r.totaux.dons, sorties: r.totaux.depenses })).catch(() => setPrec(undefined))
+  }, [mois])
   useEffect(() => { charger() }, [charger])
   useActualisation(charger) // solde recalculé après chaque saisie, toutes les 30 s et au retour sur l'onglet
 
@@ -67,10 +73,8 @@ function VueFinanciere() {
 
       <div className="grid2">
         <div className="card">
-          <h2>Entrées et sorties</h2><p className="sub">Comparatif hebdomadaire des flux de trésorerie (FCFA)</p>
-          <Courbe donnees={d.semaines.map((v, k) => ({ semaine: `Sem ${k + 1}`, entrees: v, sorties: d.semainesSorties[k], solde: v - d.semainesSorties[k] }))} axe="semaine"
-            series={[{ cle: 'entrees', nom: 'Entrées', couleur: BLEU }, { cle: 'sorties', nom: 'Dépenses', couleur: AMBRE }, { cle: 'solde', nom: 'Solde', couleur: SARCELLE, forme: 'ligne' }]}
-            description="Courbes hebdomadaires des entrées, des dépenses et du solde" />
+          <h2>Entrées et dépenses par semaine</h2><p className="sub">Argent reçu (dîmes, offrandes) et argent dépensé, semaine par semaine</p>
+          <GraphiqueSemaines mois={mois} entrees={d.semaines} sorties={d.semainesSorties} precedent={prec} />
         </div>
         <div className="card">
           <h2>Répartition</h2><p className="sub">Par type de contribution</p>

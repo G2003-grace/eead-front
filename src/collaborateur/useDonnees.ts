@@ -27,6 +27,7 @@ export function useDonnees() {
       setChargement(false)
     }
   }, [])
-  useEffect(() => { void recharger() }, [recharger])
+  // Chargement lancé juste après l'affichage (et annulé si le composant disparaît entre-temps)
+  useEffect(() => { const t = setTimeout(() => { void recharger() }, 0); return () => clearTimeout(t) }, [recharger])
   return { ...d, recharger, chargement, erreur }
 }

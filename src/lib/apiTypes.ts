@@ -6,6 +6,8 @@ export interface BUser {
   role: 'pasteur' | 'collaborateur'; fonction: string | null; permissions: Perms | null
   is_active: boolean; created_at: string | null; derniere_connexion: string | null
   mot_de_passe_temporaire?: string | null
+  email_envoye?: boolean
+  email_erreur?: string | null
   doit_changer_mdp?: boolean
 }
 export interface BFidele {

@@ -10,6 +10,7 @@ import { ouvrirSession } from './collaborateur/collabApi'
 import FormMotDePasse from './components/FormMotDePasse'
 import ChampMotDePasse from './components/ChampMotDePasse'
 import Accueil from './Accueil'
+import MotDePasseOublie from './components/MotDePasseOublie'
 
 type Espace = 'admin' | 'collaborateur'
 interface Session { espace: Espace; profil: Profil }
@@ -28,6 +29,8 @@ export default function Racine() {
   const [erreur, setErreur] = useState('')
   const [envoi, setEnvoi] = useState(false)
   const [accueil, setAccueil] = useState(true) // page d'accueil avant l'écran de connexion
+  const [oubli, setOubli] = useState(false) // écran « Mot de passe oublié »
+  const [succes, setSucces] = useState('')
   // Compte avec mot de passe temporaire : il doit choisir le sien avant d'entrer (ancien = mot de passe saisi, si connu)
   const [aChoisir, setAChoisir] = useState<{ user: BUser; ancien?: string } | null>(null)
 
@@ -73,6 +76,8 @@ export default function Racine() {
 
   if (accueil) return <Accueil onConnexion={() => setAccueil(false)} />
 
+  if (oubli) return <MotDePasseOublie emailInitial={email} onRetour={(m, e) => { setOubli(false); setErreur(''); setSucces(m ?? ''); setMdp(''); if (e) setEmail(e) }} />
+
   const choisir = (e: Espace) => { setOnglet(e); setEmail(''); setMdp(''); setErreur('') }
 
   const submit = async (e: FormEvent) => {
@@ -115,9 +120,11 @@ export default function Racine() {
           <label>Mot de passe
             <ChampMotDePasse value={mdp} autoComplete="current-password" onChange={(e) => { setMdp(e.target.value); setErreur('') }} required />
           </label>
+          {succes && !erreur && <p className="ac-ok" role="status">{succes}</p>}
           {erreur && <p className="ac-err" role="alert">{erreur}</p>}
           <button className="ac-btn" type="submit" disabled={envoi}>{envoi ? 'Connexion…' : 'Se connecter'}</button>
         </form>
+        <button type="button" className="ac-lien" onClick={() => { setOubli(true); setErreur(''); setSucces('') }}>Mot de passe oublié ?</button>
         <button type="button" className="ac-lien" onClick={() => { setAccueil(true); setErreur('') }}>← Retour à l'accueil</button>
       </main>
     </div>

@@ -12,6 +12,7 @@ interface AuthValue {
 
 const Ctx = createContext<AuthValue | null>(null)
 
+// oxlint-disable-next-line react/only-export-components -- le hook est volontairement à côté de son fournisseur
 export function useAuth(): AuthValue {
   const v = useContext(Ctx)
   if (!v) throw new Error('useAuth doit être utilisé dans <AuthProvider>')

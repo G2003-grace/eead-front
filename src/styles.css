@@ -290,3 +290,17 @@ table.plages tr.inactive td{color:#98a2b3}table.plages .r{text-align:right}
 .gf-titre-solde span{color:#98a2b3}
 .gf-table{width:100%}
 .gf-table td,.gf-table th{padding:10px 8px}
+
+/* Rapports : légende et total du tableau par semaine */
+.gf-legende{display:flex;gap:16px;font-size:13px;color:#344054;margin:8px 0 0}
+.gf-legende span{display:inline-flex;align-items:center;gap:6px}
+.gf-legende i{width:10px;height:10px;border-radius:3px}
+.gf-total td{font-weight:700;border-top:2px solid #eaecf0}
+.gf-legende-solde{margin:6px 0 0;font-size:13px;color:#475467}
+.gf-legende-solde span{color:#98a2b3}
+
+/* Mot de passe oublié / emails */
+.ac-ok{background:#ecfdf3;color:#067647;border-radius:8px;padding:10px 12px;font-size:14px;margin:0 0 10px}
+.ac-code{letter-spacing:8px;font-size:22px!important;text-align:center;font-family:Consolas,monospace}
+.test-email .sub{margin:6px 0 10px}
+.test-email p.ok,.test-email p.err{margin:10px 0 0;font-size:13px}
