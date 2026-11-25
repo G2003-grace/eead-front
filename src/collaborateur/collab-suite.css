@@ -6,6 +6,7 @@
 .cb-cumul{display:flex;flex-direction:column;align-items:flex-end}.cb-cumul small{color:var(--m)}.cb-cumul b{font-size:30px;color:var(--bd)}.cb-cumul i{font-style:normal;font-size:14px;color:var(--m)}
 .cb-vert{color:#0a7a45}.cb-rouge-t{color:#b42318}
 .cb-registre th,.cb-registre td{white-space:nowrap;padding:10px 12px}
+.cb-registre{min-width:650px}
 .cb-registre .cb-th-total,.cb-registre .cb-col-total{background:#eef3fd}
 .cb-registre tfoot td{font-weight:700;background:#f4f6fc;border-top:2px solid var(--ligne)}
 .cb-registre .cb-grand{background:var(--bd);color:#fff}
@@ -24,7 +25,17 @@
 .cb-pic{border-top:1px solid var(--ligne);padding-top:12px;color:var(--m)}
 .cb-pad{padding:16px 20px}
 .cb td small.cb-sous{display:block}
-@media(max-width:900px){.cb-trois,.cb-trois.deux{grid-template-columns:1fr}.cb-annuel-cartes{grid-template-columns:1fr 1fr}.cb-droite{align-items:flex-start}}
+@media(max-width:900px){
+  .cb-trois,.cb-trois.deux{grid-template-columns:1fr}
+  .cb-annuel-cartes{grid-template-columns:1fr 1fr}
+  .cb-droite{align-items:flex-start}
+}
+@media(max-width:640px){
+  .cb-annuel-cartes{grid-template-columns:1fr}
+  .cb-grand-chiffre{font-size:26px!important}
+  .cb-cumul{align-items:flex-start}
+  .cb-profil dl{grid-template-columns:1fr;gap:4px}
+}
 @media print{.cb-tabs,.cb-tools,.pager{display:none}}
 /* Mon profil */
 .cb-profil{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.cb-profil>div:nth-child(2){flex:1;min-width:240px}

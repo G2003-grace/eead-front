@@ -77,21 +77,23 @@ export default function Fideles() {
             {deps.map((d) => <option key={d}>{d}</option>)}
           </select>
         </div>
-        <table>
-          <thead><tr><th>Nom et prénom</th><th>Carnet</th>{sensible && <th>Téléphone</th>}<th>Département</th><th></th></tr></thead>
-          <tbody>
-            {liste.map((f) => (
-              <tr key={f.id} onClick={() => setSel(f)} className="click">
-                <td><span className="av">{initiales(f)}</span>{f.nom} {f.prenom}</td>
-                <td>{f.carnet}</td>
-                {sensible && <td>{f.telephone}</td>}
-                <td><span className={`tag ${f.departement}`}>{f.departement}</span></td>
-                <td>›</td>
-              </tr>
-            ))}
-            {!liste.length && <tr><td colSpan={5} className="vide">Aucun fidèle ne correspond à cette recherche.</td></tr>}
-          </tbody>
-        </table>
+        <div className="scroll">
+          <table>
+            <thead><tr><th>Nom et prénom</th><th>Carnet</th>{sensible && <th>Téléphone</th>}<th>Département</th><th></th></tr></thead>
+            <tbody>
+              {liste.map((f) => (
+                <tr key={f.id} onClick={() => setSel(f)} className="click">
+                  <td><span className="av">{initiales(f)}</span>{f.nom} {f.prenom}</td>
+                  <td>{f.carnet}</td>
+                  {sensible && <td>{f.telephone}</td>}
+                  <td><span className={`tag ${f.departement}`}>{f.departement}</span></td>
+                  <td>›</td>
+                </tr>
+              ))}
+              {!liste.length && <tr><td colSpan={5} className="vide">Aucun fidèle ne correspond à cette recherche.</td></tr>}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {sel && (

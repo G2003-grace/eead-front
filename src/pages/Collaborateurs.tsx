@@ -98,17 +98,19 @@ export default function Collaborateurs() {
       <div className="two">
         <div className="card">
           <h2>Collaborateurs</h2>
-          <table>
-            <tbody>
-              {liste.map((c) => (
-                <tr key={c.id} className={`click ${sel?.id === c.id ? 'sel' : ''}`} onClick={() => void choisir(c)}>
-                  <td><span className="av">{initiales(c)}</span><b>{c.prenom} {c.nom}</b><small>{c.email}</small></td>
-                  <td><span className="tag role">{c.role}</span></td>
-                  <td>{c.actif ? 'Actif' : 'Désactivé'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="scroll">
+            <table>
+              <tbody>
+                {liste.map((c) => (
+                  <tr key={c.id} className={`click ${sel?.id === c.id ? 'sel' : ''}`} onClick={() => void choisir(c)}>
+                    <td><span className="av">{initiales(c)}</span><b>{c.prenom} {c.nom}</b><small>{c.email}</small></td>
+                    <td><span className="tag role">{c.role}</span></td>
+                    <td>{c.actif ? 'Actif' : 'Désactivé'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <div className="card">
@@ -119,23 +121,25 @@ export default function Collaborateurs() {
               {Object.keys(MODELES).map((r) => <option key={r}>{r}</option>)}
             </select>
           </label>
-          <table className="matrix">
-            <thead><tr><th>Module</th>{ACTIONS.map((a) => <th key={a}>{ACTION_LABEL[a]}</th>)}</tr></thead>
-            <tbody>
-              {MODULES.map((m) => (
-                <tr key={m}>
-                  <td>{LABEL[m]}</td>
-                  {ACTIONS.map((a) => (
-                    <td key={a}>
-                      {RESERVE_PASTEUR[m]?.includes(a)
-                        ? <span className="reserve" title="Réservé au pasteur">—</span>
-                        : <input type="checkbox" checked={!!perms[m]?.[a]} onChange={() => basculer(m, a)} aria-label={`${LABEL[m]} : ${ACTION_LABEL[a]}`} />}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="scroll">
+            <table className="matrix">
+              <thead><tr><th>Module</th>{ACTIONS.map((a) => <th key={a}>{ACTION_LABEL[a]}</th>)}</tr></thead>
+              <tbody>
+                {MODULES.map((m) => (
+                  <tr key={m}>
+                    <td>{LABEL[m]}</td>
+                    {ACTIONS.map((a) => (
+                      <td key={a}>
+                        {RESERVE_PASTEUR[m]?.includes(a)
+                          ? <span className="reserve" title="Réservé au pasteur">—</span>
+                          : <input type="checkbox" checked={!!perms[m]?.[a]} onChange={() => basculer(m, a)} aria-label={`${LABEL[m]} : ${ACTION_LABEL[a]}`} />}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p className="note">Collaborateurs, Journal d'activité et Paramètres restent réservés au pasteur, ainsi que la suppression des dépenses (—).</p>
           <div className="btns">
             <button className="btn" onClick={() => void enregistrer()} disabled={!sel}>Enregistrer les modifications</button>

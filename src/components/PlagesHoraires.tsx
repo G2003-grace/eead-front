@@ -92,23 +92,25 @@ export default function PlagesHoraires() {
         <button type="button" role="switch" aria-checked={etat.actif} aria-label="Limiter l'accès aux plages horaires" className="sw" onClick={() => void basculerControle()} />
       </div>
 
-      <table className="plages">
-        <thead><tr><th>Jour</th><th>Horaire</th><th>Active</th><th className="r">Actions</th></tr></thead>
-        <tbody>
-          {trier(etat.plages).map((p) => edition === p.id
-            ? <tr key={p.id}><td colSpan={4}>{formulaire}</td></tr>
-            : (
-              <tr key={p.id} className={p.is_active ? '' : 'inactive'}>
-                <td><b>{JOURS[p.jour_semaine]}</b></td>
-                <td>{p.heure_debut} – {p.heure_fin}</td>
-                <td><button type="button" role="switch" aria-checked={p.is_active} aria-label={`Activer la plage du ${JOURS[p.jour_semaine]}`} className="sw" onClick={() => void basculer(p)} /></td>
-                <td className="r"><button className="ghost petit" onClick={() => ouvrir(p)}>Modifier</button> <button className="ghost petit danger" onClick={() => void supprimer(p)}>Supprimer</button></td>
-              </tr>
-            ))}
-          {!etat.plages.length && <tr><td colSpan={4} className="vide">Aucune plage définie.</td></tr>}
-          {edition === 'nouvelle' && <tr><td colSpan={4}>{formulaire}</td></tr>}
-        </tbody>
-      </table>
+      <div className="scroll">
+        <table className="plages">
+          <thead><tr><th>Jour</th><th>Horaire</th><th>Active</th><th className="r">Actions</th></tr></thead>
+          <tbody>
+            {trier(etat.plages).map((p) => edition === p.id
+              ? <tr key={p.id}><td colSpan={4}>{formulaire}</td></tr>
+              : (
+                <tr key={p.id} className={p.is_active ? '' : 'inactive'}>
+                  <td><b>{JOURS[p.jour_semaine]}</b></td>
+                  <td>{p.heure_debut} – {p.heure_fin}</td>
+                  <td><button type="button" role="switch" aria-checked={p.is_active} aria-label={`Activer la plage du ${JOURS[p.jour_semaine]}`} className="sw" onClick={() => void basculer(p)} /></td>
+                  <td className="r"><button className="ghost petit" onClick={() => ouvrir(p)}>Modifier</button> <button className="ghost petit danger" onClick={() => void supprimer(p)}>Supprimer</button></td>
+                </tr>
+              ))}
+            {!etat.plages.length && <tr><td colSpan={4} className="vide">Aucune plage définie.</td></tr>}
+            {edition === 'nouvelle' && <tr><td colSpan={4}>{formulaire}</td></tr>}
+          </tbody>
+        </table>
+      </div>
       {edition === null && <button className="ghost" onClick={() => ouvrir()}>+ Ajouter une plage</button>}
       {msg && <p className={msg.ok ? 'ok' : 'err'} role="status">{msg.texte}</p>}
     </>

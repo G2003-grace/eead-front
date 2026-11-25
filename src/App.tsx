@@ -12,7 +12,7 @@ import Offrandes from './pages/Offrandes'
 import Depenses from './pages/Depenses'
 import Rapports from './pages/Rapports'
 import Journal from './pages/Journal'
-import { ChartLine, Gift, HandCoins, History, LayoutDashboard, LogOut, Settings, UserCog, Users, Wallet } from 'lucide-react'
+import { ChartLine, Gift, HandCoins, History, LayoutDashboard, LogOut, Menu, Settings, UserCog, Users, Wallet, X } from 'lucide-react'
 
 interface NavItem { id: string; label: string; icone: LucideIcon; modules?: Module[]; adminOnly?: boolean }
 
@@ -42,6 +42,7 @@ function ARealiser({ titre }: { titre: string }) {
 export default function App() {
   const { profil, isPasteur, can, signOut } = useAuth()
   const [page, setPage] = useState('tableau')
+  const [menuOuvert, setMenuOuvert] = useState(false)
 
   if (!profil) return null // la connexion se fait dans Racine
 
@@ -51,11 +52,15 @@ export default function App() {
 
   return (
     <div className="shell">
-      <aside className="side">
-        <div className="brand">EEAD La Bénédiction</div>
+      {menuOuvert && <div className="side-backdrop" onClick={() => setMenuOuvert(false)} aria-hidden="true" />}
+      <aside className={`side ${menuOuvert ? 'ouvert' : ''}`}>
+        <div className="side-head">
+          <div className="brand">EEAD La Bénédiction</div>
+          <button className="side-fermer" onClick={() => setMenuOuvert(false)} aria-label="Fermer le menu"><X size={20} /></button>
+        </div>
         <nav>
           {items.map((n) => (
-            <button key={n.id} className={n.id === current.id ? 'nav on' : 'nav'} onClick={() => setPage(n.id)}>
+            <button key={n.id} className={n.id === current.id ? 'nav on' : 'nav'} onClick={() => { setPage(n.id); setMenuOuvert(false) }}>
               <n.icone size={18} strokeWidth={2} aria-hidden="true" />{n.label}
             </button>
           ))}
@@ -63,8 +68,13 @@ export default function App() {
       </aside>
       <div className="main">
         <header className="top">
-          <strong>{isPasteur ? 'Espace Pasteur' : 'Espace Collaborateur'}</strong>
-          <button className="ghost avec-icone" onClick={signOut}><LogOut size={16} aria-hidden="true" />Se déconnecter</button>
+          <div className="top-gauche">
+            <button className="burger-btn" onClick={() => setMenuOuvert(!menuOuvert)} aria-label="Menu navigation">
+              {menuOuvert ? <X size={20} /> : <Menu size={20} />}
+            </button>
+            <strong>{isPasteur ? 'Espace Pasteur' : 'Espace Collaborateur'}</strong>
+          </div>
+          <button className="ghost avec-icone deconnexion-btn" onClick={signOut}><LogOut size={16} aria-hidden="true" /><span>Se déconnecter</span></button>
         </header>
         {Page ? <Page /> : <ARealiser titre={current.label} />}
       </div>

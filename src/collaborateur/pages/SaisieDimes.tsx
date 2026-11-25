@@ -102,16 +102,18 @@ export default function SaisieDimes({ fideles, dimes, clotures, recharger, ongle
           <p className="cb-sub">Volume de la séance : {seance.length} fidèles enregistrés{seance[0] && <> • Dernier ajout à {seance[0].heure.slice(0, 5)}</>}</p></div>
           <div className="cb-icones"><button aria-label="Imprimer" title="Imprimer" onClick={() => window.print()}><Printer size={18} strokeWidth={2} aria-hidden="true" /></button>
             <button aria-label="Exporter en CSV" onClick={() => telechargerCsv(`dimes-${date}.csv`, [['Fidèle', 'Carnet', 'Mode', 'Heure', 'Montant (FCFA)'], ...seance.map((d) => [`${fidele(d.fideleId)?.nom ?? ''} ${fidele(d.fideleId)?.prenom ?? ''}`, fidele(d.fideleId)?.carnet ?? '', d.mode, d.heure, d.montant])])}>⬇</button></div></div>
-        <table>
-          <thead><tr><th>Fidèle</th><th>N° de carnet</th><th>Mode</th><th>Heure de saisie</th><th className="r">Montant</th><th>Action</th></tr></thead>
-          <tbody>
-            {affichees.map((d) => { const f = fidele(d.fideleId); return (
-              <tr key={d.id}><td><span className="cb-ini">{f ? initiales(f.nom, f.prenom) : '?'}</span><b>{f?.nom} {f?.prenom}</b></td><td><code>N° {f?.carnet}</code></td>
-                <td>{d.mode}</td><td>{d.heure}</td><td className="r"><b>{num(d.montant)}</b> FCFA</td>
-                <td>{!cloturee && <BoutonAutorise autorise={can('dimes', 'modifier')} className="cb-ic" label="Modifier le montant" onClick={() => void modifier(d)}><Pencil size={16} aria-hidden="true" /></BoutonAutorise>}</td></tr>) })}
-            {!seance.length && <tr><td colSpan={6} className="cb-vide">Aucune dîme enregistrée pour cette séance.</td></tr>}
-          </tbody>
-        </table>
+        <div className="cb-scroll">
+          <table>
+            <thead><tr><th>Fidèle</th><th>N° de carnet</th><th>Mode</th><th>Heure de saisie</th><th className="r">Montant</th><th>Action</th></tr></thead>
+            <tbody>
+              {affichees.map((d) => { const f = fidele(d.fideleId); return (
+                <tr key={d.id}><td><span className="cb-ini">{f ? initiales(f.nom, f.prenom) : '?'}</span><b>{f?.nom} {f?.prenom}</b></td><td><code>N° {f?.carnet}</code></td>
+                  <td>{d.mode}</td><td>{d.heure}</td><td className="r"><b>{num(d.montant)}</b> FCFA</td>
+                  <td>{!cloturee && <BoutonAutorise autorise={can('dimes', 'modifier')} className="cb-ic" label="Modifier le montant" onClick={() => void modifier(d)}><Pencil size={16} aria-hidden="true" /></BoutonAutorise>}</td></tr>) })}
+              {!seance.length && <tr><td colSpan={6} className="cb-vide">Aucune dîme enregistrée pour cette séance.</td></tr>}
+            </tbody>
+          </table>
+        </div>
         {seance.length > 4 && <button className="cb-lien centre" onClick={() => setTout(!tout)}>{tout ? 'Réduire la liste' : `+ ${seance.length - 4} autres dîmes validées plus tôt pour ce culte`}</button>}
         <div className="cb-row cb-total"><div><b>Total de la séance courante</b><p className="cb-sub">{seance.length} versements comptabilisés</p></div><div>TOTAL : <strong>{num(total)}</strong> FCFA</div></div>
       </div> : <AccesRefuse quoi="à la consultation des dîmes enregistrées" />}
