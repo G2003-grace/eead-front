@@ -118,21 +118,47 @@ dd{margin:0;text-align:right;font-weight:500}dt{color:var(--muted)}
 .sw[aria-checked=true]{background:var(--bleu)}.sw[aria-checked=true]::after{left:23px}
 .fin{display:flex;justify-content:flex-end;align-items:center;gap:12px}
 @media(max-width:860px){
+  .stats,.stats.quatre,.stats.six,.three{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px}
+  .stat,.card.stat,.three .card{padding:14px 12px;min-width:0}
+  .stat b,.three .big{font-size:clamp(16px,4.2vw,22px)!important}
   .dash-top,.grid2,.set,.duo{grid-template-columns:1fr}
   .set aside{position:static}
   .snav{flex-direction:row;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px;gap:6px;border-radius:10px;background:#fff}
   .snav button{white-space:nowrap;padding:8px 12px;font-size:13px}
-  .ligne{flex-direction:column;align-items:flex-start;gap:12px}
+  .ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px}
+  .ligne>div{flex:1;min-width:0}
   .hero{padding:18px}
 }
 @media(max-width:640px){
-  .stats{grid-template-columns:repeat(2,1fr);gap:10px}
-  .stat{padding:14px 12px}
-  .stat b{font-size:20px}
-  .stats.quatre,.stats.six,.three{grid-template-columns:1fr}
+  .stats,.stats.quatre,.stats.six,.three{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+  .stat,.card.stat,.three .card{padding:12px 10px;min-width:0;overflow:hidden}
+  .stat span,.three .sub{font-size:11px;margin-bottom:3px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat b,.three .big{font-size:clamp(15px,4vw,20px)!important;word-break:break-word;line-height:1.2}
+  .stat small{font-size:10px;line-height:1.2}
+  .stat .ligne-mode{font-size:10px;gap:4px;margin-top:2px}
+  .stat .ligne-mode b{font-size:11px}
+  .tend{font-size:9px;padding:2px 6px;margin-bottom:3px;float:none;display:inline-block}
   .tools{flex-direction:column;align-items:stretch}
   .tools input,.tools select,.tools button,.card.tools input,.card.tools select,.card.tools button{width:100%;min-width:0;box-sizing:border-box}
   .card.tools.wrap{flex-direction:column;align-items:stretch}
+  .card.tools.wrap .champ{width:100%;min-width:0}
+  .card.tools.wrap .seg{width:100%}
+  .col-btn{flex-direction:row!important;width:100%}
+  .col-btn button,.col-btn .btn,.col-btn .ghost{flex:1 1 auto;text-align:center}
+  .hero{flex-direction:column;align-items:stretch;gap:14px}
+  .hero .btns{width:100%;flex-direction:column}
+  .hero .btns button{width:100%;text-align:center}
+  .ligne{flex-wrap:wrap;gap:10px}
+  .ligne>button.btn,.ligne>button.ghost{width:100%;text-align:center}
+  .fin{flex-direction:column-reverse;align-items:stretch;gap:8px;width:100%}
+  .fin button{width:100%;text-align:center}
+  .plage-form{flex-direction:column;align-items:stretch}
+  .plage-form .champ{min-width:0;width:100%}
+  .plage-form .btns{width:100%}
+  .plage-form .btns button{flex:1}
+  table.plages{min-width:440px}
+  .scroll table{min-width:650px}
+  .scroll th,.scroll td{white-space:nowrap}
   .deconnexion-btn span{display:none}
   .deconnexion-btn{padding:8px 10px}
   .total-card b{font-size:clamp(22px,6vw,32px);word-break:break-all}
@@ -141,7 +167,7 @@ dd{margin:0;text-align:right;font-weight:500}dt{color:var(--muted)}
   .between{flex-direction:column;align-items:flex-start;gap:10px}
 }
 @media(max-width:480px){
-  .stats{grid-template-columns:1fr}
+  .stats,.stats.quatre,.stats.six,.three{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
   .overlay{padding:10px}
   .modal{padding:18px 14px;border-radius:12px;max-height:94vh;width:100%}
   .actions{flex-direction:column}
@@ -282,6 +308,10 @@ table.plages tr.inactive td{color:#98a2b3}table.plages .r{text-align:right}
 /* Graphiques en courbes (Recharts) */
 .courbe{width:100%;min-width:0;margin-top:12px}
 .courbe .recharts-surface:focus,.courbe .recharts-wrapper:focus{outline:none}
+.courbe-wrap,.gf-courbes-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.gf-courbes-inner{min-width:520px}
+.gf-scroll-notice{display:none;font-size:11px;color:var(--muted);text-align:right;margin:4px 0 2px}
+@media(max-width:768px){.gf-scroll-notice{display:block}}
 
 /* Icônes Lucide */
 .nav{display:flex;align-items:center;gap:10px}

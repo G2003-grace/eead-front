@@ -26,15 +26,22 @@
 .cb-pad{padding:16px 20px}
 .cb td small.cb-sous{display:block}
 @media(max-width:900px){
-  .cb-trois,.cb-trois.deux{grid-template-columns:1fr}
-  .cb-annuel-cartes{grid-template-columns:1fr 1fr}
+  .cb-trois,.cb-trois.deux{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px}
+  .cb-annuel-cartes{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px}
   .cb-droite{align-items:flex-start}
 }
 @media(max-width:640px){
-  .cb-annuel-cartes{grid-template-columns:1fr}
-  .cb-grand-chiffre{font-size:26px!important}
+  .cb-trois,.cb-trois.deux{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+  .cb-annuel-cartes{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+  .cb-trois .cb-card,.cb-annuel-cartes .cb-card{padding:12px 10px;min-width:0;overflow:hidden}
+  .cb-trois b,.cb-annuel-cartes b{font-size:clamp(15px,4vw,20px)!important}
+  .cb-grand-chiffre{font-size:clamp(18px,4.5vw,24px)!important}
   .cb-cumul{align-items:flex-start}
   .cb-profil dl{grid-template-columns:1fr;gap:4px}
+}
+@media(max-width:480px){
+  .cb-trois,.cb-trois.deux{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+  .cb-annuel-cartes{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
 }
 @media print{.cb-tabs,.cb-tools,.pager{display:none}}
 /* Mon profil */

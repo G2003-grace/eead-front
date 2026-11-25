@@ -8,7 +8,7 @@ interface Eglise { nom: string; adresse: string; telephone: string; email: strin
 const NOM_COMPLET = 'Église Évangélique des Assemblées de Dieu — Temple « La Bénédiction » d\'Akassato'
 
 const CARTES = [
-  { icone: ShieldCheck, titre: 'En toute sécurité', texte: 'Les dîmes et offrandes sont enregistrées avec soin et protégées par un accès personnel.' },
+  { icone: ShieldCheck, titre: 'En toute sécurité', texte: 'Les données de finances sont enregistrées avec soin et protégées par un accès personnel.' },
   { icone: ChartSpline, titre: 'Des rapports clairs', texte: 'Le pasteur suit chaque dimanche, chaque mois et chaque année en un coup d\'œil.' },
   { icone: ClipboardList, titre: 'Tout est tracé', texte: 'Chaque opération garde son auteur, sa date et son heure, en toute transparence.' },
 ]
@@ -29,7 +29,7 @@ export default function Accueil({ onConnexion }: { onConnexion: () => void }) {
         </div>
         <p className="acc-sur">Église Évangélique des Assemblées de Dieu</p>
         <h1>Temple « La Bénédiction » d'Akassato</h1>
-        <p className="acc-msg">Bienvenue dans l'espace de gestion des dîmes et offrandes de notre église.</p>
+        <p className="acc-msg">Bienvenue dans l'espace de gestion des finances de l'église.</p>
         <blockquote className="acc-verset">
           « Apportez à la maison du trésor toutes les dîmes, afin qu'il y ait de la nourriture dans ma maison ; mettez-moi de la sorte à l'épreuve, dit l'Éternel des armées. Et vous verrez si je n'ouvre pas pour vous les écluses des cieux, si je ne répands pas sur vous la bénédiction en abondance. »
           <cite>Malachie 3:10 (Louis Segond)</cite>
@@ -50,7 +50,7 @@ export default function Accueil({ onConnexion }: { onConnexion: () => void }) {
       <footer className="acc-pied">
         <b>{NOM_COMPLET}</b>
         {[eglise.adresse, eglise.telephone, eglise.email].filter(Boolean).map((x) => <span key={x}>{x}</span>)}
-        <small>Que Dieu vous bénisse.</small>
+        <small>Que la paix et la grâce du Seigneur soient avec vous.</small>
       </footer>
     </div>
   )
