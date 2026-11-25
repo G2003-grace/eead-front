@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CartesianGrid, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ChartLine, Table2 } from 'lucide-react'
 import { fcfa } from '../lib/config'
 import { AMBRE, BLEU } from './Courbe'
@@ -62,20 +62,7 @@ export default function GraphiqueSemaines({ mois, entrees, sorties, precedent }:
     ? `Par rapport à ${moisAvant} : ${evol('entrées', totE, precedent.entrees, moisAvant)}, ${evol('dépenses', totS, precedent.sorties, moisAvant)}.` : ''
 
   const dernier = semaines.length - 1
-  // Montant au-dessus (entrées) ou en dessous (dépenses) de chaque point ; le dernier est écrit au bout de la courbe
-  const etiquettePoint = (couleur: string, dessus: boolean) => (p: { x?: unknown; y?: unknown; index?: number; value?: unknown }) => {
-    const v = Number(p.value ?? 0)
-    if (p.index === dernier || !v) return null
-    return <text x={Number(p.x)} y={Number(p.y) + (dessus ? -10 : 18)} textAnchor="middle" fill={couleur} fontSize={11} fontWeight={600}>{court(v)}</text>
-  }
   const fin = semaines[dernier]
-  const entreesEnHaut = !fin || fin.entrees >= fin.sorties
-  const etiquetteFin = (nom: string, couleur: string) => (p: { x?: unknown; y?: unknown; index?: number; value?: unknown }) => {
-    if (p.index !== dernier) return null
-    // Les deux noms ne se chevauchent pas : la courbe la plus haute a son nom au-dessus, l'autre en dessous
-    const dessus = nom === 'Entrées' ? entreesEnHaut : !entreesEnHaut
-    return <text x={Number(p.x) + 10} y={Number(p.y) + (dessus ? -6 : 14)} fill={couleur} fontSize={12} fontWeight={600}>{nom} {court(Number(p.value ?? 0))}</text>
-  }
   const enCours = semaines.find((x) => x.enCours)?.label
   const bulle = (p: { active?: boolean; payload?: unknown }) => {
     const s = p.active ? (p.payload as { payload: Semaine }[] | undefined)?.[0]?.payload : undefined
@@ -118,31 +105,26 @@ export default function GraphiqueSemaines({ mois, entrees, sorties, precedent }:
           </table>
         </div>
       ) : (
-        <>
-          <div className="gf-scroll-notice"><span>↔ Défiler pour voir toutes les semaines</span></div>
-          <p className="gf-legende-solde">Sous chaque semaine : le solde <span>(entrées − dépenses)</span></p>
-          <div className="gf-courbes-wrap">
-            <div className="gf-courbes-inner" style={{ minWidth: 540 }} role="img" aria-label={`Entrées et dépenses par semaine. ${phrase}`}>
-              <ResponsiveContainer width="100%" height={280}>
-                <LineChart data={semaines} margin={{ top: 26, right: 110, left: 12, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke="#f0f2f5" />
-                  <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: '#d0d5dd' }} interval={0} padding={{ left: 28, right: 12 }} height={58}
-                    tick={tickAvecSolde(Object.fromEntries(semaines.map((x) => [x.label, x.solde])), enCours)} />
-                  <YAxis hide domain={[0, 'auto']} />
-                  <Tooltip content={bulle} cursor={{ stroke: '#d0d5dd' }} />
-                  <Line type="monotone" dataKey="entrees" name="Entrées" stroke={BLEU} strokeWidth={2.5} dot={{ r: 4, fill: '#fff', stroke: BLEU, strokeWidth: 2 }} activeDot={{ r: 6 }} isAnimationActive={false}>
-                    <LabelList dataKey="entrees" content={etiquettePoint(BLEU, true)} />
-                    <LabelList dataKey="entrees" content={etiquetteFin('Entrées', BLEU)} />
-                  </Line>
-                  <Line type="monotone" dataKey="sorties" name="Dépenses" stroke={AMBRE} strokeWidth={2.5} dot={{ r: 4, fill: '#fff', stroke: AMBRE, strokeWidth: 2 }} activeDot={{ r: 6 }} isAnimationActive={false}>
-                    <LabelList dataKey="sorties" content={etiquettePoint(AMBRE, false)} />
-                    <LabelList dataKey="sorties" content={etiquetteFin('Dépenses', AMBRE)} />
-                  </Line>
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
+        <div className="gf-chart-conteneur">
+          <div className="gf-legende">
+            <span><i style={{ background: BLEU }} /> Entrées : <strong>{court(fin?.entrees ?? 0)}</strong></span>
+            <span><i style={{ background: AMBRE }} /> Dépenses : <strong>{court(fin?.sorties ?? 0)}</strong></span>
+            <span className="gf-legende-solde">Sous chaque semaine : <span>le solde</span></span>
           </div>
-        </>
+          <div className="gf-chart-cadre" role="img" aria-label={`Entrées et dépenses par semaine. ${phrase}`}>
+            <ResponsiveContainer width="100%" height={260}>
+              <LineChart data={semaines} margin={{ top: 16, right: 14, left: 14, bottom: 0 }}>
+                <CartesianGrid vertical={false} stroke="#f0f2f5" />
+                <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: '#d0d5dd' }} interval="preserveStartEnd" minTickGap={8} padding={{ left: 16, right: 16 }} height={52}
+                  tick={tickAvecSolde(Object.fromEntries(semaines.map((x) => [x.label, x.solde])), enCours)} />
+                <YAxis hide domain={[0, 'auto']} />
+                <Tooltip content={bulle} cursor={{ stroke: '#d0d5dd' }} />
+                <Line type="monotone" dataKey="entrees" name="Entrées" stroke={BLEU} strokeWidth={2.5} dot={{ r: 4, fill: '#fff', stroke: BLEU, strokeWidth: 2 }} activeDot={{ r: 6 }} isAnimationActive={false} />
+                <Line type="monotone" dataKey="sorties" name="Dépenses" stroke={AMBRE} strokeWidth={2.5} dot={{ r: 4, fill: '#fff', stroke: AMBRE, strokeWidth: 2 }} activeDot={{ r: 6 }} isAnimationActive={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
       )}
     </div>
   )

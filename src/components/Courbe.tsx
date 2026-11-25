@@ -74,10 +74,9 @@ export default function Courbe({ donnees, axe, series, description, hauteur = 26
   const negatif = donnees.some((l) => series.some((s) => Number(l[s.cle] ?? 0) < 0 || Number(s.prevision ? l[s.prevision] ?? 0 : 0) < 0))
 
   return (
-    <div className="courbe-wrap">
-      <div className="courbe" role="img" aria-label={description} style={{ height: hauteur, minWidth: donnees.length > 6 ? 480 : undefined }}>
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={donnees} margin={{ top: 10, right: 16, left: 16, bottom: 0 }}>
+    <div className="courbe" role="img" aria-label={description} style={{ height: hauteur, width: '100%', maxWidth: '100%' }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <ComposedChart data={donnees} margin={{ top: 10, right: 12, left: 12, bottom: 0 }}>
           <defs>
             {series.map((s) => (
               <linearGradient key={s.cle} id={`${id}-${s.cle}`} x1="0" y1="0" x2="0" y2="1">
@@ -110,6 +109,5 @@ export default function Courbe({ donnees, axe, series, description, hauteur = 26
         </ComposedChart>
       </ResponsiveContainer>
     </div>
-  </div>
   )
 }

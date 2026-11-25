@@ -112,18 +112,20 @@ export default function Dashboard() {
       <div className="grid2">
         <div className="card">
           <h2>Transactions récentes</h2><p className="sub">Derniers mouvements enregistrés sur les comptes</p>
-          <table>
-            <thead><tr><th>Fidèle / donateur</th><th>Catégorie</th><th>Date</th><th className="r">Montant</th></tr></thead>
-            <tbody>
-              {d.transactions.map((t) => (
-                <tr key={t.id}>
-                  <td><span className="av">{initiales(t.nom)}</span><b>{t.nom}</b></td>
-                  <td><span className={CLASSE[t.categorie]}>{t.categorie}</span></td>
-                  <td><small>{t.quand}</small></td><td className="r"><b>{fcfa(t.montant)}</b></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="scroll">
+            <table>
+              <thead><tr><th>Fidèle / donateur</th><th>Catégorie</th><th>Date</th><th className="r">Montant</th></tr></thead>
+              <tbody>
+                {d.transactions.map((t) => (
+                  <tr key={t.id}>
+                    <td><span className="av">{initiales(t.nom)}</span><b>{t.nom}</b></td>
+                    <td><span className={CLASSE[t.categorie]}>{t.categorie}</span></td>
+                    <td><small>{t.quand}</small></td><td className="r"><b>{fcfa(t.montant)}</b></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
         <div className="card">
           <h2>Activité des collaborateurs</h2><p className="sub">Actions administratives récentes</p>

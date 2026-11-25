@@ -18,10 +18,10 @@ export const tickAvecSolde = (soldes: Record<string, number>, enCours?: string) 
     const s = soldes[v] ?? 0
     const x = Number(p.x)
     return (
-      <text x={x} y={Number(p.y) + 12} textAnchor="middle" fill="#667085" fontSize={12}>
+      <text x={x} y={Number(p.y) + 10} textAnchor="middle" fill="#667085" fontSize={11}>
         {v}
-        <tspan x={x} dy={17} fontSize={12} fontWeight={700} fill={s >= 0 ? VERT : ROUGE}>{s > 0 ? '+' : ''}{court(s)}</tspan>
-        {v === enCours && <tspan x={x} dy={14} fontSize={10} fill="#98a2b3">en cours</tspan>}
+        <tspan x={x} dy={15} fontSize={11} fontWeight={700} fill={s >= 0 ? VERT : ROUGE}>{s > 0 ? '+' : ''}{court(s)}</tspan>
+        {v === enCours && <tspan x={x} dy={13} fontSize={9} fill="#98a2b3">en cours</tspan>}
       </text>
     )
   }

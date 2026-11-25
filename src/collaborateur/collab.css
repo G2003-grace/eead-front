@@ -1,5 +1,5 @@
 /* Espace collaborateur : tout est préfixé .cb / .cb-* pour ne pas toucher aux styles de l'espace admin */
-.cb{--nuit:#1e2a78;--b:#1a5cab;--bd:#0b4a8f;--bg:#f4f6fc;--ligne:#e3e8f2;--t:#1b2430;--m:#667085;display:grid;grid-template-columns:250px 1fr;min-height:100vh;background:var(--bg);color:var(--t);font-family:Inter,system-ui,sans-serif;font-size:14px}
+.cb{--nuit:#1e2a78;--b:#1a5cab;--bd:#0b4a8f;--bg:#f4f6fc;--ligne:#e3e8f2;--t:#1b2430;--m:#667085;display:grid;grid-template-columns:250px 1fr;min-height:100vh;background:var(--bg);color:var(--t);font-family:Inter,system-ui,sans-serif;font-size:14px;max-width:100%;overflow-x:hidden;width:100%}
 .cb-burger{display:none;background:none;border:0;padding:8px;border-radius:8px;cursor:pointer;color:var(--t);align-items:center;justify-content:center}
 .cb-burger:hover{background:var(--ligne)}
 .cb-side-head{display:flex;justify-content:space-between;align-items:center}
@@ -10,13 +10,14 @@
 .cb-brand{font-weight:700;font-size:18px;padding:0 8px}.cb-side nav{display:flex;flex-direction:column;gap:6px;flex:1}
 .cb-side nav button{text-align:left;background:none;border:0;color:#fff;padding:11px 12px;border-radius:8px;cursor:pointer}.cb-side nav .on{background:#5b63e6}
 .cb-out{background:#fff;color:#c0262d;border:0;border-radius:8px;padding:12px;cursor:pointer;font-weight:600}
-.cb-top{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:12px 28px;background:#fff;border-bottom:1px solid var(--ligne)}
+.cb-top{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:12px 28px;background:#fff;border-bottom:1px solid var(--ligne);max-width:100%;box-sizing:border-box}
 .cb-top div{display:flex;flex-direction:column;text-align:right}.cb-top small{color:var(--m)}
 .cb-avatar,.cb-ini{display:inline-grid;place-items:center;border-radius:50%;background:#dbe6fb;color:var(--bd);font-weight:700}
 .cb-avatar{width:40px;height:40px}.cb-ini{width:30px;height:30px;font-size:11px;margin-right:10px;vertical-align:middle}.cb-ini.grand{width:80px;height:80px;font-size:28px;border-radius:16px;margin:0}
-.cb-page{padding:24px 28px;max-width:1240px}.cb-sub{color:var(--m);margin:0 0 4px}.cb-vide{color:var(--m);text-align:center}
-.cb-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px;flex-wrap:wrap}
-.cb-card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 1px 3px rgba(16,24,40,.08);margin-bottom:16px}.cb-card.nopad{padding:0;overflow:hidden}
+.cb-page{padding:24px 28px;max-width:1240px;min-width:0;width:100%;box-sizing:border-box;overflow-x:hidden}
+.cb-sub{color:var(--m);margin:0 0 4px}.cb-vide{color:var(--m);text-align:center}
+.cb-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px;flex-wrap:wrap;max-width:100%;box-sizing:border-box}
+.cb-card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 1px 3px rgba(16,24,40,.08);margin-bottom:16px;min-width:0;max-width:100%;box-sizing:border-box}
 .cb-fond{background:#eef3fd}.cb-row{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 .cb-btns{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .cb-btn{background:var(--b);color:#fff;border:0;border-radius:8px;padding:11px 18px;font-weight:600;cursor:pointer}.cb-btn.clair{background:#eceff6;color:var(--t)}.cb-btn.plein{width:100%;background:var(--bd)}
@@ -48,9 +49,9 @@
 .cb-tools small{color:var(--m)}
 .cb-tag{background:#dbe6fb;color:var(--bd);padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;display:inline-block}
 .cb-tag.rouge{background:#fde0e0;color:#b42318}
-.cb-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%}
+.cb-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%;max-width:100%;min-width:0;box-sizing:border-box;display:block}
 .cb-scroll.haut{max-height:420px;overflow-y:auto}
-.cb-scroll table{min-width:620px}
+.cb-scroll table{min-width:540px}
 .cb-fiche{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.cb-fiche>div:nth-child(2){flex:1;min-width:240px}
 .cb-mini{background:#eef3fd;border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:2px;min-width:150px}.cb-mini small{color:var(--m)}.cb-mini b{font-size:24px;color:var(--bd)}.cb-mini b.moy{font-size:18px}
 .cb-cols{display:grid;grid-template-columns:1.8fr 1fr;gap:20px;align-items:start}.cb-cols.offr{grid-template-columns:1fr 1.9fr}
@@ -58,15 +59,15 @@
 .cb-err{color:#b42318;font-size:13px}.cb-info{background:#eef3fd;color:var(--m);padding:12px;border-radius:8px;font-size:13px}.sep{border-top:1px solid var(--ligne);padding-top:12px;margin-top:12px}
 .cb-overlay{position:fixed;inset:0;background:rgba(16,24,40,.45);display:grid;place-items:center;padding:16px;z-index:50}.cb-modal{background:#fff;border-radius:14px;padding:24px;width:min(460px,100%)}.cb-duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:900px){
-  .cb{display:block;min-height:100vh}
+  .cb{display:block;min-height:100vh;max-width:100%;overflow-x:hidden}
   .cb-burger,.cb-side-fermer{display:inline-flex}
   .cb-side{position:fixed;top:0;left:0;bottom:0;width:280px;max-width:85vw;z-index:999;box-shadow:4px 0 24px rgba(0,0,0,.25);transform:translateX(-100%);transition:transform .22s ease-out;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
   .cb-side.ouvert{transform:translateX(0)}
-  .cb-top{justify-content:space-between;padding:10px 16px;position:sticky;top:0;z-index:50}
-  .cb-saisie,.cb-cols,.cb-cols.offr{grid-template-columns:1fr}
+  .cb-top{justify-content:space-between;padding:10px 16px;position:sticky;top:0;z-index:50;max-width:100%;box-sizing:border-box}
+  .cb-saisie,.cb-cols,.cb-cols.offr{grid-template-columns:1fr;min-width:0;max-width:100%}
   .cb-stats,.cb-stats.three{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px}
-  .cb-page{padding:16px}
-  .cb-head{flex-direction:column;align-items:stretch;gap:12px}
+  .cb-page{padding:14px;max-width:100%;overflow-x:hidden;box-sizing:border-box}
+  .cb-head{flex-direction:column;align-items:stretch;gap:12px;max-width:100%}
   .cb-head .cb-btns{width:100%}
   .cb-head .cb-btns button,.cb-head .cb-btns .cb-btn{flex:1 1 auto;text-align:center}
 }
