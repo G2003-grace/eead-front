@@ -90,11 +90,11 @@ export default function GraphiqueFinances({ mois }: Props) {
             <span><i style={{ background: AMBRE }} /> Dépenses : <strong>{court(fin?.sorties ?? 0)}</strong></span>
             <span className="gf-legende-solde">Sous chaque mois : <span>le solde</span></span>
           </div>
-          <div className="gf-chart-cadre" role="img" aria-label={`Entrées et dépenses par mois. ${phrase}`}>
-            <ResponsiveContainer width="100%" height={260}>
+          <div className="gf-chart-cadre" role="img" aria-label={`Entrées et dépenses par mois. ${phrase}`} style={{ width: '100%', height: 260 }}>
+            <ResponsiveContainer width="100%" height={260} minWidth={100} minHeight={260}>
               <LineChart data={lignes} margin={{ top: 16, right: 14, left: 14, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="#f0f2f5" />
-                <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: '#d0d5dd' }} interval="preserveStartEnd" minTickGap={8} padding={{ left: 16, right: 16 }} height={52}
+                <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: '#d0d5dd' }} interval="preserveStartEnd" minTickGap={10} padding={{ left: 16, right: 16 }} height={52}
                   tick={tickAvecSolde(Object.fromEntries(lignes.map((l) => [l.label, l.solde])), enCours)} />
                 <YAxis hide domain={[0, 'auto']} />
                 <Tooltip content={bulle} cursor={{ stroke: '#d0d5dd' }} />

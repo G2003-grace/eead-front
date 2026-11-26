@@ -14,7 +14,7 @@ button,input,select{font:inherit}
 .side-fermer{display:none;background:none;border:0;padding:6px;border-radius:6px;cursor:pointer;color:var(--muted);align-items:center;justify-content:center}
 .top-gauche{display:flex;align-items:center;gap:4px}
 .side-backdrop{position:fixed;inset:0;background:rgba(16,24,40,.45);z-index:998;backdrop-filter:blur(2px)}
-.side{background:#fff;border-right:1px solid var(--ligne);padding:20px 14px;display:flex;flex-direction:column;gap:18px}
+.side{background:#fff;border-right:1px solid var(--ligne);padding:20px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh;overflow-y:auto;box-sizing:border-box}
 .brand{font-weight:700;color:var(--bleu);padding:0 8px}
 nav{display:flex;flex-direction:column;gap:4px}
 .nav{text-align:left;border:0;background:none;padding:11px 12px;border-radius:8px;cursor:pointer;color:var(--texte)}
@@ -31,7 +31,10 @@ nav{display:flex;flex-direction:column;gap:4px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .ghost{background:#eceff3;border:0;border-radius:8px;padding:10px 16px;cursor:pointer}
 .tools{display:flex;gap:12px;margin-bottom:14px}
-input,select{border:1px solid var(--ligne);border-radius:8px;padding:10px 12px;background:#fff}
+input,select,textarea{border:1px solid var(--ligne);border-radius:8px;padding:10px 12px;background:#fff;width:100%;max-width:100%;box-sizing:border-box}
+.champ{display:flex;flex-direction:column;gap:6px;font-weight:500;margin-bottom:14px;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.champ input,.champ select,.champ textarea{background:var(--fond);border-color:transparent;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+p,.sub,.card p,.card small,.note{word-break:break-word;overflow-wrap:break-word}
 .tools input{flex:1}
 table{width:100%;border-collapse:collapse}
 th{text-align:left;color:var(--muted);font-weight:600;padding:10px 8px;border-bottom:1px solid var(--ligne)}
@@ -99,9 +102,10 @@ dd{margin:0;text-align:right;font-weight:500}dt{color:var(--muted)}
 .clair{background:#1f5fa8;color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;font-weight:600}
 .set{display:grid;grid-template-columns:280px 1fr;gap:20px;align-items:start}
 .set aside{display:flex;flex-direction:column;gap:16px;position:sticky;top:16px}
+.set-annexes{display:flex;flex-direction:column;gap:16px}
 .snav{display:flex;flex-direction:column;gap:4px;padding:12px}.snav button{text-align:left;border:0;background:none;padding:10px 12px;border-radius:8px;cursor:pointer}.snav .on{background:var(--bleu2);color:#fff}
 .aide{background:var(--fond)}.aide p{color:var(--muted);font-size:13px}
-.blocs{display:flex;flex-direction:column;gap:20px}.bloc hr{border:0;border-top:1px solid var(--ligne);margin:14px 0}
+.blocs{display:flex;flex-direction:column;gap:20px;min-width:0;width:100%}.bloc hr{border:0;border-top:1px solid var(--ligne);margin:14px 0}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .champ{display:flex;flex-direction:column;gap:6px;font-weight:500;margin-bottom:14px}.champ input{background:var(--fond);border-color:transparent}
 .ligne{display:flex;justify-content:space-between;align-items:center;gap:16px;background:var(--fond);border-radius:10px;padding:16px;margin:12px 0}.ligne p{margin:4px 0 0;color:var(--muted);font-size:13px}
@@ -115,7 +119,7 @@ dd{margin:0;text-align:right;font-weight:500}dt{color:var(--muted)}
   .side{position:fixed;top:0;left:0;bottom:0;width:280px;max-width:85vw;z-index:999;background:#fff;box-shadow:4px 0 24px rgba(16,24,40,.18);transform:translateX(-100%);transition:transform .22s ease-out;overflow-y:auto;flex-direction:column;gap:16px}
   .side.ouvert{transform:translateX(0)}
   .top{padding:10px 16px;position:sticky;top:0;z-index:50;max-width:100%;box-sizing:border-box}
-  .page{padding:14px;max-width:100%;overflow-x:hidden;box-sizing:border-box}
+  .page{padding:14px;max-width:100%;box-sizing:border-box}
   .head{flex-direction:column;align-items:stretch;gap:12px;max-width:100%}
   .head .btns{width:100%;flex-wrap:wrap}
   .head .btns button,.head .btns .btn,.head .btns .ghost{flex:1 1 auto;text-align:center}
@@ -123,13 +127,20 @@ dd{margin:0;text-align:right;font-weight:500}dt{color:var(--muted)}
   .stats,.stats.quatre,.stats.six,.three{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px}
   .stat,.card.stat,.three .card{padding:14px 12px;min-width:0}
   .stat b,.three .big{font-size:clamp(16px,4.2vw,22px)!important}
-  .dash-top,.grid2,.set,.duo{grid-template-columns:1fr;min-width:0;max-width:100%}
-  .set aside{position:static;width:100%;max-width:100%;overflow:hidden}
+  .dash-top,.grid2,.duo{grid-template-columns:1fr;min-width:0;max-width:100%}
+  .set{display:flex;flex-direction:column;gap:16px;width:100%;max-width:100%;box-sizing:border-box}
+  .set aside{display:contents}
+  .set .snav{order:1;width:100%;max-width:100%;box-sizing:border-box}
+  .set .blocs{order:2;width:100%;max-width:100%;box-sizing:border-box}
+  .set .info-eglise-card{order:3;width:100%;max-width:100%;box-sizing:border-box}
+  .set .set-annexes{order:4;width:100%;max-width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:16px}
   .snav{flex-direction:row;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px;gap:6px;border-radius:10px;background:#fff;width:100%;max-width:100%;box-sizing:border-box}
   .snav button{white-space:nowrap;padding:8px 12px;font-size:13px;flex:0 0 auto}
   .ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;max-width:100%;box-sizing:border-box}
   .ligne>div{flex:1;min-width:0}
   .hero{padding:18px;max-width:100%;box-sizing:border-box}
+  .hero .btns{width:100%;flex-wrap:wrap;gap:8px}
+  .hero .btns button{flex:1 1 auto;text-align:center}
 }
 @media(max-width:640px){
   .stats,.stats.quatre,.stats.six,.three{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
@@ -312,11 +323,10 @@ table.plages tr.inactive td{color:#98a2b3}table.plages .r{text-align:right}
 .reglage-sons small{display:block;margin-top:6px;color:#667085;line-height:1.4}
 
 /* Graphiques en courbes (Recharts) */
-.courbe{width:100%;max-width:100%;min-width:0;margin-top:12px}
+.courbe{width:100%;height:260px;min-height:260px;position:relative;margin-top:12px}
 .courbe .recharts-surface:focus,.courbe .recharts-wrapper:focus{outline:none}
-.gf-chart-conteneur{width:100%;max-width:100%;min-width:0;overflow:hidden}
-.gf-chart-cadre{width:100%;max-width:100%;min-width:0;overflow:hidden;margin-top:8px}
-.gf-chart-cadre .recharts-wrapper{max-width:100%!important}
+.gf-chart-conteneur{width:100%;max-width:100%;min-width:0}
+.gf-chart-cadre{width:100%;height:260px;min-height:260px;position:relative;margin-top:8px}
 
 /* Icônes Lucide */
 .nav{display:flex;align-items:center;gap:10px}

@@ -130,13 +130,15 @@ export default function Parametres() {
 
       <div className="set">
         <aside>
-          <div className="card"><b>{p.eglise.nom}</b><dl><dt>Fuseau horaire</dt><dd>{saved.fuseau}</dd></dl></div>
+          <div className="card info-eglise-card"><b>{p.eglise.nom}</b><dl><dt>Fuseau horaire</dt><dd>{saved.fuseau}</dd></dl></div>
           <nav className="card snav">
             {SECTIONS.map((s) => <button key={s.id} className={actif === s.id ? 'on' : ''} onClick={() => aller(s.id)}>{s.label}</button>)}
           </nav>
-          <ReglageSons className="card" />
-          <TestEmail />
-          <div className="card aide"><b>Besoin d'assistance ?</b><p>Consultez le manuel du trésorier ou contactez le support technique pour toute modification majeure de structure.</p></div>
+          <div className="set-annexes">
+            <ReglageSons className="card" />
+            <TestEmail />
+            <div className="card aide"><b>Besoin d'assistance ?</b><p>Consultez le manuel du trésorier ou contactez le support technique pour toute modification majeure de structure.</p></div>
+          </div>
         </aside>
 
         <div className="blocs">
