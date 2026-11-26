@@ -7,7 +7,6 @@ import { prevoir, sens } from '../lib/prevision'
 import { useActualisation } from '../lib/useActualisation'
 
 const pct = (n: number, t: number): string => (t ? ((n / t) * 100).toFixed(1) : '0') + '%'
-const initiales = (nom: string): string => nom.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()
 const MOIS_COURTS = ['Janv', 'Févr', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sept', 'Oct', 'Nov', 'Déc']
 /** Libellé d'un mois futur (« Déc 26 ») : distinct des mois passés affichés. */
 const moisFutur = (k: number): string => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + k); return `${MOIS_COURTS[d.getMonth()]} ${String(d.getFullYear()).slice(2)}` }
@@ -51,8 +50,8 @@ export default function Dashboard() {
         <div className="card total-card bilan">
           <small>BILAN — {periode === 6 ? '6 DERNIERS MOIS' : '12 DERNIERS MOIS'}</small>
           <div className="bilan-ligne"><span>Entrées</span><span>{fcfa(entreesP)}</span></div>
-          <div className="bilan-ligne"><span>− Dépenses</span><span>{fcfa(sortiesP)}</span></div>
-          <div className="bilan-ligne solde"><span>= Solde</span><b className={soldeP < 0 ? 'negatif' : ''}>{signe(soldeP)}</b></div>
+          <div className="bilan-ligne"><span>Dépenses</span><span>{fcfa(sortiesP)}</span></div>
+          <div className="bilan-ligne solde"><span>Solde</span><b className={soldeP < 0 ? 'negatif' : ''}>{signe(soldeP)}</b></div>
         </div>
       </div>
 
@@ -67,9 +66,9 @@ export default function Dashboard() {
         ))}
         <div className="card">
           <span className={`tend ${solde >= 0 ? '' : 'rouge'}`}>{solde >= 0 ? 'Excédent' : 'Déficit'}</span>
-          <p className="sub">Solde du mois (entrées − sorties)</p>
+          <p className="sub">Solde du mois </p>
           <div className={`big ${solde >= 0 ? 'vert' : 'rouge-txt'}`}>{solde < 0 ? '−' : ''}{fcfa(Math.abs(solde))}</div>
-          <small className="sub">Entrées {fcfa(d.solde.entrees)} · Sorties {fcfa(d.solde.sorties)}</small>
+          <small className="sub">Entrées {fcfa(d.solde.entrees)} <br /> Sorties {fcfa(d.solde.sorties)}</small>
         </div>
       </div>
 
@@ -118,7 +117,7 @@ export default function Dashboard() {
               <tbody>
                 {d.transactions.map((t) => (
                   <tr key={t.id}>
-                    <td><span className="av">{initiales(t.nom)}</span><b>{t.nom}</b></td>
+                    <td><b>{t.nom}</b></td>
                     <td><span className={CLASSE[t.categorie]}>{t.categorie}</span></td>
                     <td><small>{t.quand}</small></td><td className="r"><b>{fcfa(t.montant)}</b></td>
                   </tr>

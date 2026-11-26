@@ -72,7 +72,10 @@ export default function App() {
             <button className="burger-btn" onClick={() => setMenuOuvert(!menuOuvert)} aria-label="Menu navigation">
               {menuOuvert ? <X size={20} /> : <Menu size={20} />}
             </button>
-            <strong>{isPasteur ? 'Espace Pasteur' : 'Espace Collaborateur'}</strong>
+            <div className="top-titres">
+              <strong className="top-espace">{isPasteur ? 'Espace Pasteur' : 'Espace Collaborateur'}</strong>
+              <span className="top-page">{current.label}</span>
+            </div>
           </div>
           <button className="ghost avec-icone deconnexion-btn" onClick={signOut}><LogOut size={16} aria-hidden="true" /><span>Se déconnecter</span></button>
         </header>

@@ -11,8 +11,12 @@
 .cb-brand{font-weight:700;font-size:18px;padding:0 8px}.cb-side nav{display:flex;flex-direction:column;gap:6px;flex:1}
 .cb-side nav button{text-align:left;background:none;border:0;color:#fff;padding:11px 12px;border-radius:8px;cursor:pointer}.cb-side nav .on{background:#5b63e6}
 .cb-out{background:#fff;color:#c0262d;border:0;border-radius:8px;padding:12px;cursor:pointer;font-weight:600}
-.cb-top{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:12px 28px;background:#fff;border-bottom:1px solid var(--ligne);max-width:100%;box-sizing:border-box}
-.cb-top div{display:flex;flex-direction:column;text-align:right}.cb-top small{color:var(--m)}
+.cb-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 28px;background:#fff;border-bottom:1px solid var(--ligne);max-width:100%;box-sizing:border-box;position:sticky;top:0;z-index:50}
+.cb-top-gauche{display:flex;align-items:center;gap:10px}
+.cb-top-titres{display:flex;flex-direction:column;text-align:left;line-height:1.25}
+.cb-top-espace{font-weight:700;font-size:14px;color:var(--t)}
+.cb-top-page{font-size:12px;color:var(--m);font-weight:500}
+.cb-moi div{display:flex;flex-direction:column;text-align:right}.cb-moi small{color:var(--m)}
 .cb-avatar,.cb-ini{display:inline-grid;place-items:center;border-radius:50%;background:#dbe6fb;color:var(--bd);font-weight:700}
 .cb-avatar{width:40px;height:40px}.cb-ini{width:30px;height:30px;font-size:11px;margin-right:10px;vertical-align:middle}.cb-ini.grand{width:80px;height:80px;font-size:28px;border-radius:16px;margin:0}
 .cb-page{padding:24px 28px;max-width:1240px;min-width:0;width:100%;box-sizing:border-box;overflow-x:hidden}
@@ -74,6 +78,9 @@
   .cb-head .cb-btns button,.cb-head .cb-btns .cb-btn{flex:1 1 auto;text-align:center}
 }
 @media(max-width:640px){
+  .cb-top-espace{font-size:13px}
+  .cb-top-page{font-size:11px}
+  .cb-moi-info{display:none}
   .cb-stats,.cb-stats.three{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
   .cb-stats .cb-card{padding:12px 10px;min-width:0;overflow:hidden}
   .cb-stats small{font-size:11px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

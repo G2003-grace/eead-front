@@ -29,7 +29,7 @@ export default function Accueil({ onConnexion }: { onConnexion: () => void }) {
         </div>
         <p className="acc-sur">Église Évangélique des Assemblées de Dieu</p>
         <h1>Temple « La Bénédiction » d'Akassato</h1>
-        <p className="acc-msg">Bienvenue dans l'espace de gestion des finances de l'église.</p>
+        <p className="acc-msg">Bienvenue dans l'espace de gestion des ressources de l'église.</p>
         <blockquote className="acc-verset">
           « Apportez à la maison du trésor toutes les dîmes, afin qu'il y ait de la nourriture dans ma maison ; mettez-moi de la sorte à l'épreuve, dit l'Éternel des armées. Et vous verrez si je n'ouvre pas pour vous les écluses des cieux, si je ne répands pas sur vous la bénédiction en abondance. »
           <cite>Malachie 3:10 (Louis Segond)</cite>

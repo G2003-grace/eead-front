@@ -48,6 +48,8 @@ export default function CollaborateurApp({ onDeconnexion }: { onDeconnexion: () 
   else if (page === 'profil') contenu = <Profil />
   else contenu = <div className="cb-page"><h1>{NAV.find((n) => n.id === page)?.label}</h1><p className="cb-sub">Cet écran sera réalisé quand sa maquette sera disponible.</p></div>
 
+  const nomPage = fiche !== null ? 'Fiche fidèle' : (NAV.find((n) => n.id === page)?.label ?? 'Tableau de bord')
+
   return (
     <div className="cb">
       {menuOuvert && <div className="cb-side-backdrop" onClick={() => setMenuOuvert(false)} aria-hidden="true" />}
@@ -61,10 +63,19 @@ export default function CollaborateurApp({ onDeconnexion }: { onDeconnexion: () 
       </aside>
       <div className="cb-main">
         <header className="cb-top">
-          <button className="cb-burger" onClick={() => setMenuOuvert(!menuOuvert)} aria-label="Menu navigation">
-            {menuOuvert ? <X size={20} /> : <Menu size={20} />}
+          <div className="cb-top-gauche">
+            <button className="cb-burger" onClick={() => setMenuOuvert(!menuOuvert)} aria-label="Menu navigation">
+              {menuOuvert ? <X size={20} /> : <Menu size={20} />}
+            </button>
+            <div className="cb-top-titres">
+              <strong className="cb-top-espace">Espace Collaborateur</strong>
+              <span className="cb-top-page">{nomPage}</span>
+            </div>
+          </div>
+          <button className="cb-moi" onClick={() => aller('profil')} title="Mon profil">
+            <div className="cb-moi-info"><b>{moi.prenom} {moi.nom}</b><small>{moi.role}</small></div>
+            <span className="cb-avatar">{initiales(moi.prenom, moi.nom)}</span>
           </button>
-          <button className="cb-moi" onClick={() => aller('profil')} title="Mon profil"><div><b>{moi.prenom} {moi.nom}</b><small>{moi.role}</small></div><span className="cb-avatar">{initiales(moi.prenom, moi.nom)}</span></button>
         </header>
         {donnees.erreur && <p className="cb-err cb-bandeau" role="alert">{donnees.erreur} <button className="cb-lien" onClick={() => void donnees.recharger()}>Réessayer</button></p>}
         {contenu}
