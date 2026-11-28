@@ -13,4 +13,18 @@ export const aujourdhui = (): string => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-export const DEPARTEMENTS = ['Homme', 'Femme', 'Jeune', 'Ado', 'Enfant']
+/** Départements de l'église (valeur enregistrée pour chaque fidèle). */
+export const DEPARTEMENTS = ['Homme', 'Femme', 'Jeune garçon', 'Jeune fille', 'Ado', 'Enfant']
+/** Libellés au pluriel utilisés dans les rapports. */
+export const LIBELLES_DEPARTEMENTS: Record<string, string> = {
+  Homme: 'Hommes', Femme: 'Femmes', 'Jeune garçon': 'Jeunes garçons', 'Jeune fille': 'Jeunes filles', Ado: 'Ados', Enfant: 'Enfants',
+}
+/** Groupe des fidèles sans département ou avec un ancien département (ex. « Jeune ») à préciser. */
+export const NON_CLASSE = 'À classer'
+/** Département reconnu d'un fidèle, ou « À classer ». */
+export const departementDe = (d?: string | null): string => (d && DEPARTEMENTS.includes(d) ? d : NON_CLASSE)
+/** Libellé pluriel d'un département pour les rapports. */
+export const libelleDepartement = (d: string): string => LIBELLES_DEPARTEMENTS[d] ?? d
+/** Classe CSS de l'étiquette d'un département (sans espace ni accent). */
+export const classeDepartement = (d?: string | null): string =>
+  'dep-' + departementDe(d).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]+/g, '-')

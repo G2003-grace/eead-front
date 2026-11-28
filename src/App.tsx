@@ -12,6 +12,7 @@ import Offrandes from './pages/Offrandes'
 import Depenses from './pages/Depenses'
 import Rapports from './pages/Rapports'
 import Journal from './pages/Journal'
+import EnteteImpression from './components/EnteteImpression'
 import { ChartLine, Gift, HandCoins, History, LayoutDashboard, LogOut, Menu, Settings, UserCog, Users, Wallet, X } from 'lucide-react'
 
 interface NavItem { id: string; label: string; icone: LucideIcon; modules?: Module[]; adminOnly?: boolean }
@@ -67,6 +68,7 @@ export default function App() {
         </nav>
       </aside>
       <div className="main">
+        <EnteteImpression page={current.label} />
         <header className="top">
           <div className="top-gauche">
             <button className="burger-btn" onClick={() => setMenuOuvert(!menuOuvert)} aria-label="Menu navigation">

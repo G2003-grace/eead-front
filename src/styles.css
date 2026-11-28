@@ -47,7 +47,7 @@ td small{display:block;color:var(--muted)}
 .av{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:8px;background:#dbe8f7;color:var(--bleu);font-weight:600;font-size:12px;margin-right:10px;vertical-align:middle}
 .av.big{width:48px;height:48px;font-size:15px}
 .tag{padding:3px 10px;border-radius:999px;background:#dbe8f7;color:var(--bleu);font-size:12px;font-weight:500}
-.tag.Femme{background:#cfe3ff}.tag.Jeune,.tag.Ado{background:#fde0e0;color:#9b1c1c}.tag.Enfant{background:#d9ecff}.tag.role{background:#eceff3;color:var(--texte)}
+.tag.dep-femme{background:#fbe0ef;color:#8a1c5a}.tag.dep-jeune-fille{background:#f3e3fb;color:#6b2a8a}.tag.dep-jeune-garcon{background:#dff3e6;color:#1d6b3a}.tag.dep-ado{background:#fde0e0;color:#9b1c1c}.tag.dep-enfant{background:#fff1cc;color:#7a5600}.tag.dep-a-classer{background:#eceff3;color:#6b7280}.tag.role{background:#eceff3;color:var(--texte)}
 .two{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}
 .matrix th,.matrix td{text-align:center}.matrix th:first-child,.matrix td:first-child{text-align:left}
 .matrix input{width:18px;height:18px;accent-color:var(--bleu2)}
@@ -407,3 +407,35 @@ table.plages tr.inactive td{color:#98a2b3}table.plages .r{text-align:right}
 .ac-code{letter-spacing:8px;font-size:22px!important;text-align:center;font-family:Consolas,monospace}
 .test-email .sub{margin:6px 0 10px}
 .test-email p.ok,.test-email p.err{margin:10px 0 0;font-size:13px}
+/* Rapport des dîmes : répartition par département */
+.repartition-dep .rep-titre{margin:0;padding:14px 16px 6px;font-size:15px}
+.repartition-dep tr.sel td{background:#eef4fc}
+.repartition-dep td.vert{color:#1d6b3a}.repartition-dep td.rouge-t{color:#9b1c1c}
+/* Rapport des dîmes : membres ayant payé, par département */
+.payeurs-dep .rep-titre{margin:0 0 8px;font-size:15px}
+.payeurs-dep .bloc-dep{border-top:1px solid #e5e9f0;padding:12px 0}
+.payeurs-dep .bloc-dep:first-of-type{border-top:0}
+.payeurs-dep .bloc-dep-tete{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:8px}
+.payeurs-dep .bloc-dep-tete b{margin-left:auto}
+.payeurs-dep .vide{margin:0;color:#6b7280;font-size:13px}
+.payeurs-dep .bloc-dep{break-inside:avoid}
+/* Fenêtre « Imprimer le rapport » */
+.choix-impression .dlg-champ select{padding:10px 12px;border:1px solid #d0d5dd;border-radius:8px;font:inherit;font-weight:400;background:#fff}
+.choix-impression .ci-case{display:flex;align-items:center;gap:8px;font-size:14px;color:#344054;margin:-6px 0 12px;cursor:pointer}
+.choix-impression .ci-info{margin:0 0 16px;font-size:12.5px;color:#667085;line-height:1.45}
+@media print{.saut-page{break-before:page}.payeurs-dep .bloc-dep.saut-page{border-top:0}}
+/* En-tête imprimé (logo + nom de l'église) répété en haut de chaque feuille */
+.entete-impression{display:none}
+@media print{
+  @page{margin:12mm 10mm}
+  .main,.cb-main{display:table!important;width:100%;table-layout:fixed}
+  .entete-impression{display:table-header-group!important}
+  .ei-ligne{display:flex;align-items:center;gap:12px;padding:0 0 8px;margin-bottom:12px;border-bottom:2px solid #303090}
+  .ei-ligne img{width:46px;height:46px;object-fit:contain;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ei-eglise{display:flex;flex-direction:column;line-height:1.3}
+  .ei-eglise b{color:#303090;font-size:13px;text-transform:uppercase;letter-spacing:.03em}
+  .ei-eglise span{font-size:12px;color:#344054}
+  .ei-page{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;line-height:1.3;text-align:right}
+  .ei-page b{font-size:13px;color:#101828}
+  .ei-page span{font-size:11px;color:#667085}
+}

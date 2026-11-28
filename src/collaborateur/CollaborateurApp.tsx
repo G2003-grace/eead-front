@@ -13,6 +13,7 @@ import FicheFidele from './pages/FicheFidele'
 import OffrandesC from './pages/OffrandesC'
 import Profil from './pages/Profil'
 import { initiales } from './util'
+import EnteteImpression from '../components/EnteteImpression'
 import { Gift, HandCoins, LayoutDashboard, LogOut, Menu, User, Users, Wallet, X } from 'lucide-react'
 
 type Page = 'dashboard' | 'fideles' | 'dimes' | 'offrandes' | 'depenses' | 'profil'
@@ -62,6 +63,7 @@ export default function CollaborateurApp({ onDeconnexion }: { onDeconnexion: () 
         <button className="cb-out" onClick={onDeconnexion}><LogOut size={18} aria-hidden="true" />Déconnexion</button>
       </aside>
       <div className="cb-main">
+        <EnteteImpression page={nomPage} />
         <header className="cb-top">
           <div className="cb-top-gauche">
             <button className="cb-burger" onClick={() => setMenuOuvert(!menuOuvert)} aria-label="Menu navigation">

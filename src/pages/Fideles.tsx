@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../lib/auth'
-import { fcfa } from '../lib/config'
+import { classeDepartement, DEPARTEMENTS, departementDe, fcfa, NON_CLASSE } from '../lib/config'
 import { getFideles } from '../lib/api'
 import FideleForm from '../components/FideleForm'
 import type { Fidele } from '../lib/types'
@@ -26,10 +26,10 @@ export default function Fideles() {
 
   // §5.2 : téléphone, adresse, email visibles seulement avec la permission correspondante
   const sensible = isPasteur || can('fideles', 'modifier')
-  const deps = [...new Set(fideles.map((f) => f.departement))]
+  const deps = [...DEPARTEMENTS, ...(fideles.some((f) => departementDe(f.departement) === NON_CLASSE) ? [NON_CLASSE] : [])]
   const liste = useMemo(
     () => fideles.filter((f) =>
-      (!dep || f.departement === dep) &&
+      (!dep || departementDe(f.departement) === dep) &&
       `${f.nom} ${f.prenom} ${f.carnet}`.toLowerCase().includes(q.toLowerCase())),
     [fideles, q, dep],
   )
@@ -66,7 +66,7 @@ export default function Fideles() {
       <div className="stats">
         <div className="card stat"><span>Fidèles enregistrés</span><b>{fideles.length}</b></div>
         <div className="card stat"><span>Membres (adhésion validée)</span><b>{membres}</b></div>
-        <div className="card stat"><span>Départements</span><b>{deps.length}</b></div>
+        <div className="card stat"><span>Départements</span><b>{DEPARTEMENTS.length}</b></div>
       </div>
 
       <div className="card">
@@ -86,7 +86,7 @@ export default function Fideles() {
                   <td><span className="av">{initiales(f)}</span>{f.nom} {f.prenom}</td>
                   <td>{f.carnet}</td>
                   {sensible && <td>{f.telephone}</td>}
-                  <td><span className={`tag ${f.departement}`}>{f.departement}</span></td>
+                  <td><span className={`tag ${classeDepartement(f.departement)}`}>{f.departement || NON_CLASSE}</span></td>
                   <td>›</td>
                 </tr>
               ))}
@@ -101,7 +101,7 @@ export default function Fideles() {
           <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <div className="mhead">
               <span className="av big">{initiales(sel)}</span>
-              <div><b>{sel.nom} {sel.prenom}</b><br /><span className={`tag ${sel.departement}`}>{sel.departement}</span></div>
+              <div><b>{sel.nom} {sel.prenom}</b><br /><span className={`tag ${classeDepartement(sel.departement)}`}>{sel.departement || NON_CLASSE}</span></div>
               <button className="x" aria-label="Fermer" onClick={() => setSel(null)}>×</button>
             </div>
             {sensible && (
