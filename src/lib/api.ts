@@ -5,7 +5,7 @@ import { api, dateLocale, envoyerFichier, heureLocale, ouvrirFichier, telecharge
 import { nomAuteur } from './apiTypes'
 import type { BDepense, BDime, BFidele, BHistorique, BOffrande, BUser } from './apiTypes'
 import type {
-  Categorie, Collaborateur, DashboardData, Depense, NouvelleDepense, DimesData, EntreeJournal, Fidele, JournalData, MajFidele, ModePaiement,
+  Collaborateur, DashboardData, Depense, NouvelleDepense, DimesData, EntreeJournal, Fidele, JournalData, MajFidele, ModePaiement,
   NouveauCollaborateur, NouveauFidele, NouveauVersement, NouvelleOffrande, Offrande, OffrandesData, Parametres, Perms,
   RapportData, TypeAction,
 } from './types'
@@ -95,19 +95,28 @@ export async function reinitialiserMotDePasse(c: Collaborateur): Promise<{ ok: b
 }
 
 // ---------------------------------------------------------------- Dîmes
-export async function addVersement(v: NouveauVersement): Promise<{ ok: boolean; erreur?: string }> {
+export async function addVersement(v: NouveauVersement): Promise<{ ok: boolean; versement?: { id: string; fideleId: string; date: string; montant: number; mode?: string }; erreur?: string }> {
   try {
-    await api('/dimes', { method: 'POST', body: { fidele_id: v.fideleId, date_collecte: v.date, montant: v.montant, mode_paiement: v.mode ?? 'Espèces' } })
-    return { ok: true }
+    const r = await api<BDime>('/dimes', { method: 'POST', body: { fidele_id: v.fideleId, date_collecte: v.date, montant: v.montant, mode_paiement: v.mode ?? 'Espèces' } })
+    return { ok: true, versement: { id: r.id, fideleId: r.fidele_id, date: r.date_collecte.slice(0, 10), montant: Number(r.montant), mode: r.mode_paiement } }
   } catch (e) { return { ok: false, erreur: erreur(e, "L'enregistrement a échoué.") } }
+}
+
+export async function updateVersement(id: string, montant: number, motif?: string): Promise<{ ok: boolean; erreur?: string }> {
+  try {
+    await api(`/dimes/${id}`, { method: 'PUT', body: { montant, ...(motif ? { note_correction: motif } : {}) } })
+    return { ok: true }
+  } catch (e) { return { ok: false, erreur: erreur(e, 'La correction a échoué.') } }
 }
 
 export async function getDimes(): Promise<DimesData> {
   const [fideles, dimes] = await Promise.all([tout<BFidele>('/fideles'), dimesValides()])
   return {
     totalFideles: fideles.length,
-    membres: fideles.map((f) => ({ id: f.id, carnet: f.numero_carnet, nom: f.nom, prenom: f.prenom })).sort((a, b) => a.carnet.localeCompare(b.carnet)),
-    versements: dimes.map((d) => ({ fideleId: d.fidele_id, date: d.date_collecte.slice(0, 10), montant: Number(d.montant) })),
+    membres: fideles
+      .map((f) => ({ id: f.id, carnet: f.numero_carnet, nom: f.nom, prenom: f.prenom, departement: f.departement ?? '' }))
+      .sort((a, b) => a.carnet.localeCompare(b.carnet)),
+    versements: dimes.map((d) => ({ id: d.id, fideleId: d.fidele_id, date: d.date_collecte.slice(0, 10), montant: Number(d.montant), mode: d.mode_paiement })),
   }
 }
 
@@ -135,7 +144,12 @@ export async function getDashboard(): Promise<DashboardData> {
 
   const transactions = [
     ...dimes.map((d) => ({ id: d.id, nom: d.fidele ? `${d.fidele.prenom} ${d.fidele.nom}` : 'Fidèle', categorie: 'Dîme' as const, t: d.created_at, montant: Number(d.montant) })),
-    ...offr.map((o) => ({ id: o.id, nom: `Offrande — ${o.seance ?? o.description ?? 'culte'}`, categorie: 'Offrande' as const, t: o.created_at, montant: Number(o.montant) })),
+    ...offr.map((o) => {
+      const libelle = o.categorie
+        ? (o.seance && o.seance !== o.categorie ? `${o.categorie} (${o.seance})` : o.categorie)
+        : (o.seance ?? o.description ?? 'culte')
+      return { id: o.id, nom: `Offrande — ${libelle}`, categorie: 'Offrande' as const, t: o.created_at, montant: Number(o.montant) }
+    }),
   ].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 6).map(({ t, ...x }) => ({ ...x, quand: quand(t) }))
 
   return {
@@ -209,14 +223,20 @@ export async function changePassword(ancien: string, nouveau: string): Promise<{
 }
 
 // ---------------------------------------------------------------- Offrandes
-const CATEGORIES: Categorie[] = ['Culte Principal', 'Projet / Construction', 'Culte Jeunesse', 'Action de grâce']
 const versOffrande = (o: BOffrande): Offrande => ({
   id: o.id, date: o.date_collecte.slice(0, 10),
-  categorie: (CATEGORIES.includes(o.categorie as Categorie) ? o.categorie : 'Culte Principal') as Categorie,
+  categorie: o.categorie || o.seance || 'Non catégorisée',
   detail: o.seance ?? '', montant: Number(o.montant), mode: o.mode_paiement as ModePaiement, note: o.description ?? '',
   annulee: o.annulee, motifAnnulation: o.motif_annulation ?? undefined,
 })
-const versCorpsOffrande = (n: NouvelleOffrande) => ({ date_collecte: n.date, categorie: n.categorie, seance: n.detail || null, montant: n.montant, mode_paiement: n.mode, description: n.note || null })
+const versCorpsOffrande = (n: NouvelleOffrande) => ({
+  date_collecte: n.date,
+  categorie: n.categorie.trim(),
+  seance: n.detail.trim() || null,
+  montant: n.montant,
+  mode_paiement: n.mode,
+  description: n.note.trim() || null,
+})
 
 export async function getOffrandes(): Promise<OffrandesData> {
   const entrees = (await tout<BOffrande>('/offrandes')).map(versOffrande)
@@ -278,7 +298,7 @@ export async function getRapport(mois: string): Promise<RapportData> {
       donateur: x.fidele ? `${x.fidele.prenom} ${x.fidele.nom}` : 'Fidèle', detail: x.fidele ? `Carnet ${x.fidele.numero_carnet}` : undefined,
       collaborateur: nomAuteur(x.enregistre_par), methode: x.mode_paiement, montant: Number(x.montant) })),
     ...o.map((x) => ({ id: x.id, date: `${x.date_collecte.slice(0, 10)}T${heureLocale(x.created_at).slice(0, 5)}`, type: 'Offrande' as const,
-      donateur: 'Offrande du culte', detail: x.seance ?? x.description ?? undefined,
+      donateur: x.categorie || 'Offrande du culte', detail: x.seance ?? x.description ?? undefined,
       collaborateur: nomAuteur(x.enregistre_par), methode: x.mode_paiement, montant: Number(x.montant) })),
   ].sort((x, y) => y.date.localeCompare(x.date))
   const total = (l: { montant: string }[]) => l.reduce((s, x) => s + Number(x.montant), 0)

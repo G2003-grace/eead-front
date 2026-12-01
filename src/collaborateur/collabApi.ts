@@ -40,7 +40,8 @@ export const versDime = (d: BDime): Dime => ({
 })
 const versOffrande = (o: BOffrande): OffrandeC => ({
   id: o.id, date: o.date_collecte.slice(0, 10), heure: heureLocale(o.created_at).slice(0, 5),
-  seance: o.seance ?? o.description ?? 'Offrande', montant: Number(o.montant), recu: o.numero_recu ?? '',
+  categorie: o.categorie ?? undefined,
+  seance: o.seance ?? o.description ?? o.categorie ?? 'Offrande', montant: Number(o.montant), recu: o.numero_recu ?? '',
   auteur: o.user_id ?? undefined, auteurNom: nomAuteur(o.enregistre_par),
 })
 
@@ -71,8 +72,11 @@ export async function modifierDime(id: string, montant: number, motif: string): 
 export async function getOffrandes(): Promise<OffrandeC[]> {
   return (await tout<BOffrande>('/offrandes')).filter((o) => !o.annulee).map(versOffrande)
 }
-export async function addOffrande(o: { date: string; seance: string; montant: number }): Promise<OffrandeC> {
-  return versOffrande(await api<BOffrande>('/offrandes', { method: 'POST', body: { date_collecte: o.date, seance: o.seance, montant: o.montant } }))
+export async function addOffrande(o: { date: string; categorie: string; seance?: string; montant: number }): Promise<OffrandeC> {
+  return versOffrande(await api<BOffrande>('/offrandes', {
+    method: 'POST',
+    body: { date_collecte: o.date, categorie: o.categorie, seance: o.seance?.trim() || null, montant: o.montant },
+  }))
 }
 export async function modifierOffrande(id: string, montant: number): Promise<void> {
   await api(`/offrandes/${id}`, { method: 'PUT', body: { montant } })

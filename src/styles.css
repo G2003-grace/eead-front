@@ -39,6 +39,7 @@ input,select,textarea{border:1px solid var(--ligne);border-radius:8px;padding:10
 .champ input,.champ select,.champ textarea{background:var(--fond);border-color:transparent;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
 p,.sub,.card p,.card small,.note{word-break:break-word;overflow-wrap:break-word}
 .tools input{flex:1}
+.tools select{width:auto;min-width:190px;flex:0 1 220px}
 table{width:100%;border-collapse:collapse}
 th{text-align:left;color:var(--muted);font-weight:600;padding:10px 8px;border-bottom:1px solid var(--ligne)}
 td{padding:12px 8px;border-bottom:1px solid var(--fond);vertical-align:middle}
@@ -128,6 +129,8 @@ dd{margin:0;text-align:right;font-weight:500}dt{color:var(--muted)}
   .head{flex-direction:column;align-items:stretch;gap:12px;max-width:100%}
   .head .btns{width:100%;flex-wrap:wrap}
   .head .btns button,.head .btns .btn,.head .btns .ghost{flex:1 1 auto;text-align:center}
+  .export-wrap{flex:1 1 auto}
+  .export-wrap>button{width:100%;justify-content:center}
   .two{grid-template-columns:1fr;min-width:0;max-width:100%}
   .stats,.stats.quatre,.stats.six,.three{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px}
   .stat,.card.stat,.three .card{padding:14px 12px;min-width:0}
@@ -159,7 +162,9 @@ dd{margin:0;text-align:right;font-weight:500}dt{color:var(--muted)}
   .stat .ligne-mode b{font-size:11px}
   .tend{font-size:9px;padding:2px 6px;margin-bottom:3px;float:none;display:inline-block}
   .tools{flex-direction:column;align-items:stretch;max-width:100%}
-  .tools input,.tools select,.tools button,.card.tools input,.card.tools select,.card.tools button{width:100%;min-width:0;box-sizing:border-box}
+  .tools input,.tools select,.tools button,.card.tools input,.card.tools select,.card.tools button{width:100%;min-width:0;box-sizing:border-box;flex:none}
+  .dimes-tools .dimes-search,.dimes-tools .dimes-periode,.dimes-tools .dimes-dep{width:100%;min-width:0;flex:none}
+  .dimes-periode-menu{width:100%;max-width:100%}
   .card.tools.wrap{flex-direction:column;align-items:stretch;max-width:100%}
   .card.tools.wrap .champ{width:100%;min-width:0}
   .card.tools.wrap .seg{width:100%;max-width:100%;box-sizing:border-box}
@@ -439,4 +444,62 @@ table.plages tr.inactive td{color:#98a2b3}table.plages .r{text-align:right}
   .ei-page{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;line-height:1.3;text-align:right}
   .ei-page b{font-size:13px;color:#101828}
   .ei-page span{font-size:11px;color:#667085}
+}
+
+/* --- Filtrage & Exportation (Page Dîmes) --- */
+.page-dimes{overflow-x:clip;min-height:460px}
+.dimes-tools{flex-wrap:wrap}
+.dimes-search{flex:1 1 220px;min-width:180px}
+.dimes-periode{position:relative;flex:0 1 250px;min-width:215px}
+.dimes-dep{flex:0 1 230px;min-width:195px;width:auto}
+.dimes-periode-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--ligne);border-radius:8px;padding:10px 12px;background:#fff;color:var(--texte);cursor:pointer;text-align:left}
+.dimes-periode-btn:hover{border-color:#c5ccd6}
+.dimes-periode-val{display:inline-flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dimes-periode-val svg{color:var(--muted);flex:none}
+.rot{transform:rotate(180deg);transition:transform .15s ease}
+.dimes-periode-menu{position:absolute;top:calc(100% + 6px);left:0;width:296px;max-width:calc(100vw - 48px);background:#fff;border:1px solid var(--ligne);border-radius:12px;box-shadow:0 12px 28px rgba(16,24,40,.14);padding:12px;z-index:60}
+.dimes-periode-types{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--fond);padding:4px;border-radius:8px;margin-bottom:12px}
+.dimes-periode-types button{display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;padding:8px 10px;border-radius:6px;cursor:pointer;font-weight:600;color:var(--muted)}
+.dimes-periode-types button.on{background:#fff;color:var(--bleu);box-shadow:0 1px 2px rgba(16,24,40,.1)}
+.dimes-annee-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.dimes-annee-nav button{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid var(--ligne);background:#fff;border-radius:6px;cursor:pointer;color:var(--texte)}
+.dimes-annee-nav button:hover{background:var(--fond)}
+.dimes-mois-grille{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.dimes-mois-grille button{border:1px solid transparent;background:var(--fond);border-radius:7px;padding:8px 4px;font-size:12.5px;cursor:pointer;color:var(--texte);text-align:center}
+.dimes-mois-grille button:hover{background:#e6ecf5}
+.dimes-mois-grille button.on{background:var(--bleu);color:#fff;font-weight:600}
+.dimes-annees-liste{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow-y:auto}
+.dimes-annees-liste button{display:flex;align-items:center;justify-content:space-between;border:0;background:none;padding:8px 10px;border-radius:7px;cursor:pointer;font-weight:500;color:var(--texte);text-align:left}
+.dimes-annees-liste button:hover{background:var(--fond)}
+.dimes-annees-liste button.on{background:#eef4fb;color:var(--bleu);font-weight:700}
+
+.export-wrap{position:relative;display:inline-flex}
+.export-menu{position:absolute;top:calc(100% + 6px);right:0;min-width:200px;background:#fff;border:1px solid var(--ligne);border-radius:10px;box-shadow:0 10px 24px rgba(16,24,40,.14);padding:6px;display:flex;flex-direction:column;gap:2px;z-index:60}
+.export-menu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:9px 12px;border-radius:7px;cursor:pointer;color:var(--texte);text-align:left;font-weight:500;white-space:nowrap}
+.export-menu button:hover{background:var(--fond);color:var(--bleu)}
+
+.dimes-print-resume,.dimes-print-signatures{display:none}
+.page-dimes .dimes-sticky{position:sticky;left:0;z-index:2;min-width:78px;box-shadow:2px 0 6px rgba(16,24,40,.06)}
+.page-dimes thead th.dimes-sticky{background:var(--fond);z-index:3}
+.page-dimes tbody td.dimes-sticky{background:#fff}
+.page-dimes tbody tr:hover td.dimes-sticky{background:#f8fafc}
+.page-dimes tfoot td.dimes-sticky{background:#e6e9ee;z-index:3}
+.dimes-edit-cell{cursor:text;transition:background .12s}
+.dimes-edit-cell:hover{background:#f8fafc}
+.dimes-inline-input{width:100%;min-width:74px;padding:5px 7px;border:1.5px solid var(--bleu2);border-radius:6px;background:#fff;font:inherit;color:var(--texte);outline:none}
+.dimes-inline-input.num{text-align:right;min-width:84px}
+@media print{
+  .main{padding-top:0!important;grid-column:auto!important}
+  .page-dimes{padding:0;max-width:100%;min-height:0;overflow:visible}
+  .page-dimes .head{margin-bottom:10px}
+  .page-dimes .card.nopad{box-shadow:none;border:1px solid #d0d5dd;overflow:visible}
+  .page-dimes .scroll{overflow:visible!important}
+  .page-dimes .dimes-sticky{position:static!important;box-shadow:none!important;min-width:0}
+  .page-dimes table.dimes{min-width:0!important;width:100%;font-size:10.5px}
+  .page-dimes table.dimes th,.page-dimes table.dimes td{padding:5px 4px;white-space:normal}
+  .dimes-print-resume{display:flex!important;flex-wrap:wrap;gap:6px 18px;margin-bottom:12px;padding:8px 12px;background:#f4f6f9;border:1px solid #d0d5dd;border-radius:6px;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .dimes-print-signatures{display:grid!important;grid-template-columns:1fr 1fr;gap:32px;margin-top:26px;padding-top:14px;border-top:1px solid #d0d5dd;break-inside:avoid}
+  .dimes-print-signatures div{display:flex;flex-direction:column;gap:4px;font-size:12px}
+  .dimes-print-signatures span{color:#667085;font-size:11px}
+  .dimes-print-signatures i{display:block;height:42px;border-bottom:1px solid #98a2b3}
 }

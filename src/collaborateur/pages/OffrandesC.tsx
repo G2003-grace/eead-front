@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
-import { addOffrande, can, modifierOffrande, SEANCES } from '../collabApi'
+import { addOffrande, can, modifierOffrande } from '../collabApi'
 import { telechargerCsv } from '../../lib/export'
-import { fcfa } from '../../lib/config'
+import { CATEGORIES_OFFRANDES, OFFRANDE_AUTRE, OFFRANDE_SUPPLEMENTAIRE, fcfa } from '../../lib/config'
 import { dateCourte, dernierDimanche, imprimerRecu, MOIS, num } from '../util'
 import Pager from '../../components/Pager'
 import { AccesRefuse, BoutonAutorise } from '../Acces'
@@ -19,13 +19,18 @@ export default function OffrandesC({ offrandes, recharger }: Props) {
   const [mois, setMois] = useState(moisCourant)
   const [date, setDate] = useState(dernierDimanche())
   const [conservee, setConservee] = useState(false)
-  const [seance, setSeance] = useState(SEANCES[0])
+  const [categorie, setCategorie] = useState<string>(CATEGORIES_OFFRANDES[0])
+  const [autreCategorie, setAutreCategorie] = useState('')
+  const [precision, setPrecision] = useState('')
   const [montant, setMontant] = useState(0)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
   const [page, setPage] = useState(1)
   const champ = useRef<HTMLInputElement>(null)
   const voit = can('offrandes')
+
+  const estSupplementaire = categorie === OFFRANDE_SUPPLEMENTAIRE
+  const estAutre = categorie === OFFRANDE_AUTRE
 
   const [annee, m] = mois.split('-')
   const liste = useMemo(() => offrandes.filter((o) => o.date.startsWith(mois)).sort((a, b) => (b.date + b.heure).localeCompare(a.date + a.heure)), [offrandes, mois])
@@ -39,23 +44,36 @@ export default function OffrandesC({ offrandes, recharger }: Props) {
 
   const enregistrer = async () => {
     if (!date) return setErr('Choisissez la date de collecte.')
+    if (estAutre && !autreCategorie.trim()) return setErr('Veuillez préciser la catégorie d’offrande.')
+    if (estSupplementaire && !precision.trim()) return setErr("Veuillez préciser la nature de l'offrande supplémentaire.")
     if (montant <= 0) return setErr('Saisissez un montant supérieur à 0.')
-    try { await addOffrande({ date, seance, montant }) } catch (e) { return setErr(e instanceof Error ? e.message : "L'enregistrement a échoué.") }
+    const catFinale = estAutre ? autreCategorie.trim() : categorie
+    const seanceFinale = precision.trim() || undefined
+    try { await addOffrande({ date, categorie: catFinale, seance: seanceFinale, montant }) } catch (e) { return setErr(e instanceof Error ? e.message : "L'enregistrement a échoué.") }
     await recharger()
     setMois(date.slice(0, 7)); setPage(1); setConservee(true); setErr('')
     setMsg(`Offrande de ${fcfa(montant)} enregistrée avec succès.`)
     setMontant(0)
+    setPrecision('')
+    setAutreCategorie('')
     champ.current?.focus()
   }
   const modifier = async (o: OffrandeC) => {
-    const v = await saisir(`Offrande du ${o.date} (${o.seance}). Saisissez le nouveau montant.`, { titre: "Corriger l'offrande", libelle: 'Nouveau montant (FCFA)', valeur: String(o.montant), numerique: true, requis: true, confirmer: 'Modifier' })
+    const lib = o.categorie || o.seance
+    const v = await saisir(`Offrande du ${o.date} (${lib}). Saisissez le nouveau montant.`, { titre: "Corriger l'offrande", libelle: 'Nouveau montant (FCFA)', valeur: String(o.montant), numerique: true, requis: true, confirmer: 'Modifier' })
     const n = Number((v ?? '').replace(/\D/g, ''))
     if (!n || n === o.montant) return
     try { await modifierOffrande(o.id, n) } catch (e) { return setErr(e instanceof Error ? e.message : 'La modification a échoué.') }
     await recharger()
     setErr(''); setMsg(`Montant modifié : ${fcfa(o.montant)} → ${fcfa(n)}.`)
   }
-  const recu = (o: OffrandeC) => imprimerRecu({ numero: o.recu, titre: "Reçu d'offrande", montant: o.montant, date: o.date, lignes: [`Séance : ${o.seance}`, `Heure : ${o.heure}`] })
+  const recu = (o: OffrandeC) => {
+    const cat = o.categorie || o.seance
+    const lignes = [`Catégorie : ${cat}`]
+    if (o.seance && o.seance !== cat) lignes.push(`Précision : ${o.seance}`)
+    lignes.push(`Heure : ${o.heure}`)
+    return imprimerRecu({ numero: o.recu, titre: "Reçu d'offrande", montant: o.montant, date: o.date, lignes })
+  }
 
   return (
     <div className="cb-page">
@@ -77,11 +95,17 @@ export default function OffrandesC({ offrandes, recharger }: Props) {
             {msg && <p className="cb-ok row" role="status">{msg}<button aria-label="Fermer" onClick={() => setMsg('')}>×</button></p>}
             {err && <p className="cb-err" role="alert">{err}</p>}
             <label className="cb-champ">Date de collecte {conservee && <small className="bleu">Date conservée</small>}<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
-            <label className="cb-champ">Culte / séance<select value={seance} onChange={(e) => setSeance(e.target.value)}>{SEANCES.map((s) => <option key={s}>{s}</option>)}</select></label>
+            <label className="cb-champ">Catégorie d'offrande<select value={categorie} onChange={(e) => { setCategorie(e.target.value); setErr('') }}>{CATEGORIES_OFFRANDES.map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
+            {estAutre && (
+              <label className="cb-champ">Préciser la catégorie *<input maxLength={60} placeholder="Ex : Journée des femmes, Convention…" value={autreCategorie} onChange={(e) => { setAutreCategorie(e.target.value); setErr('') }} /></label>
+            )}
+            {estSupplementaire && (
+              <label className="cb-champ">Préciser l'offrande supplémentaire *<input maxLength={60} placeholder="Ex : Travaux du temple, soutien mission…" value={precision} onChange={(e) => { setPrecision(e.target.value); setErr('') }} /></label>
+            )}
             <label className="cb-champ">Montant de l'offrande (FCFA)<span className="cb-montant"><input ref={champ} inputMode="numeric" placeholder="Ex : 50000" value={montant ? num(montant) : ''} onChange={(e) => setMontant(Number(e.target.value.replace(/\D/g, '')))} /><i>FCFA</i></span></label>
             <div className="cb-chips">Raccourcis :{RACCOURCIS.map((r) => <button key={r} onClick={() => setMontant(r)}>{num(r)}</button>)}</div>
             <p className="cb-info">La date de collecte est conservée automatiquement pour les saisies consécutives afin d'accélérer l'encaissement des paniers post-culte.</p>
-            <div className="cb-row"><button className="cb-lien" onClick={() => { setMontant(0); setErr(''); setMsg('') }}>Annuler</button><button className="cb-btn" onClick={() => void enregistrer()}>Enregistrer l'offrande</button></div>
+            <div className="cb-row"><button className="cb-lien" onClick={() => { setMontant(0); setPrecision(''); setAutreCategorie(''); setErr(''); setMsg('') }}>Annuler</button><button className="cb-btn" onClick={() => void enregistrer()}>Enregistrer l'offrande</button></div>
           </div>
         ) : <AccesRefuse quoi="à l'enregistrement des offrandes" compact />}
         {voit ? <div>
@@ -89,14 +113,19 @@ export default function OffrandesC({ offrandes, recharger }: Props) {
             <div className="cb-mini"><small>TOTAL DE LA PÉRIODE</small><b>{num(total)}</b><small>FCFA</small></div></div>
           <div className="cb-card nopad">
             <div className="cb-scroll"><table>
-              <thead><tr><th>Date &amp; heure</th><th>Culte / séance</th><th className="r">Montant en FCFA</th><th>Actions</th></tr></thead>
-              <tbody>{vue.map((o) => <tr key={o.id}><td><b>{dateCourte(o.date)}</b><small>à {o.heure}</small></td><td><span className="cb-tag">{o.seance}</span></td><td className="r"><b className="bleu">{num(o.montant)}</b> FCFA</td>
-                <td><button className="cb-ic" aria-label="Imprimer le reçu" title="Imprimer le reçu" onClick={() => recu(o)}><Printer size={16} aria-hidden="true" /></button><BoutonAutorise autorise={can('offrandes', 'modifier')} className="cb-ic" label="Modifier le montant" onClick={() => void modifier(o)}><Pencil size={16} aria-hidden="true" /></BoutonAutorise></td></tr>)}
+              <thead><tr><th>Date &amp; heure</th><th>Catégorie</th><th className="r">Montant en FCFA</th><th>Actions</th></tr></thead>
+              <tbody>{vue.map((o) => {
+                const cat = o.categorie || o.seance
+                return (
+                  <tr key={o.id}><td><b>{dateCourte(o.date)}</b><small>à {o.heure}</small></td><td><span className="cb-tag">{cat}</span>{o.seance && o.seance !== cat && <small>{o.seance}</small>}</td><td className="r"><b className="bleu">{num(o.montant)}</b> FCFA</td>
+                    <td><button className="cb-ic" aria-label="Imprimer le reçu" title="Imprimer le reçu" onClick={() => recu(o)}><Printer size={16} aria-hidden="true" /></button><BoutonAutorise autorise={can('offrandes', 'modifier')} className="cb-ic" label="Modifier le montant" onClick={() => void modifier(o)}><Pencil size={16} aria-hidden="true" /></BoutonAutorise></td></tr>
+                )
+              })}
                 {!vue.length && <tr><td colSpan={4} className="cb-vide">Aucune offrande pour ce mois.</td></tr>}</tbody></table></div>
             <Pager page={page} pages={pages} onPage={setPage} texte={`Affichage de ${liste.length ? (page - 1) * PAGE + 1 : 0} à ${Math.min(page * PAGE, liste.length)} sur ${liste.length} enregistrements`} />
           </div>
           <div className="cb-card cb-row"><div><b>Validation du livre de caisse</b><p className="cb-sub">Les collectes sont consolidées et transmises en temps réel au Conseil des Diacres.</p></div>
-            <button className="cb-btn clair" onClick={() => telechargerCsv(`offrandes-${mois}.csv`, [['Date', 'Heure', 'Séance', 'Montant (FCFA)', 'Reçu'], ...liste.map((o) => [o.date, o.heure, o.seance, o.montant, o.recu])])}>Exporter CSV</button></div>
+            <button className="cb-btn clair" onClick={() => telechargerCsv(`offrandes-${mois}.csv`, [['Date', 'Heure', 'Catégorie', 'Précision / Séance', 'Montant (FCFA)', 'Reçu'], ...liste.map((o) => [o.date, o.heure, o.categorie || o.seance, o.seance !== (o.categorie || o.seance) ? o.seance : '', o.montant, o.recu])])}>Exporter CSV</button></div>
         </div> : <AccesRefuse quoi="à la consultation des offrandes" />}
       </div>
     </div>

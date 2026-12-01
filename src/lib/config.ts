@@ -15,6 +15,22 @@ export const aujourdhui = (): string => {
 
 /** Départements de l'église (valeur enregistrée pour chaque fidèle). */
 export const DEPARTEMENTS = ['Homme', 'Femme', 'Jeune garçon', 'Jeune fille', 'Ado', 'Enfant']
+
+/** Catégories d'offrandes proposées lors de la saisie et du filtrage. */
+export const OFFRANDE_SUPPLEMENTAIRE = 'Offrandes supplémentaires'
+export const OFFRANDE_AUTRE = 'Autre'
+export const CATEGORIES_OFFRANDES = [
+  'Offrandes Dimanche',
+  'Offrandes mardi',
+  'Offrandes du jeudi',
+  'Journée JAD',
+  'Journée ASC',
+  'Journée AHC',
+  'Journée EDL',
+  'Journée des enfants',
+  OFFRANDE_SUPPLEMENTAIRE,
+  OFFRANDE_AUTRE,
+] as const
 /** Libellés au pluriel utilisés dans les rapports. */
 export const LIBELLES_DEPARTEMENTS: Record<string, string> = {
   Homme: 'Hommes', Femme: 'Femmes', 'Jeune garçon': 'Jeunes garçons', 'Jeune fille': 'Jeunes filles', Ado: 'Ados', Enfant: 'Enfants',

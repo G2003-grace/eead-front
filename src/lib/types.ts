@@ -36,8 +36,8 @@ export interface Collaborateur {
 
 export interface Profil { id?: string; nom: string; prenom: string; role: string; actif?: boolean }
 
-export interface MembreDime { id: string; carnet: string; nom: string; prenom: string }
-export interface Versement { fideleId: string; date: string; montant: number }
+export interface MembreDime { id: string; carnet: string; nom: string; prenom: string; departement?: string }
+export interface Versement { id?: string; fideleId: string; date: string; montant: number; mode?: string }
 export interface DimesData { membres: MembreDime[]; versements: Versement[]; totalFideles: number }
 
 export interface Transaction { id: string; nom: string; categorie: 'Dîme' | 'Offrande' | 'Don Spécial'; quand: string; montant: number }
@@ -62,7 +62,7 @@ export interface Parametres {
   notifications: { alerteDon: boolean; rapportHebdo: boolean }
 }
 
-export type Categorie = 'Culte Principal' | 'Projet / Construction' | 'Culte Jeunesse' | 'Action de grâce'
+export type Categorie = string
 export type ModePaiement = 'Mobile Money' | 'Espèces' | 'Virement bancaire'
 export interface Offrande { id: string; date: string; categorie: Categorie; detail: string; montant: number; mode: ModePaiement; note: string; annulee?: boolean; motifAnnulation?: string }
 export interface OffrandesData {

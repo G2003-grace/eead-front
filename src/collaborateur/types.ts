@@ -11,7 +11,7 @@ export interface FideleC {
 }
 // RM-09 : chaque opération porte son auteur (id du compte collaborateur)
 export interface Dime { id: string; fideleId: string; date: string; heure: string; montant: number; mode: Mode; culte: string; recu: string; auteur?: string; auteurNom?: string }
-export interface OffrandeC { id: string; date: string; heure: string; seance: string; montant: number; recu: string; auteur?: string; auteurNom?: string }
+export interface OffrandeC { id: string; date: string; heure: string; categorie?: string; seance: string; montant: number; recu: string; auteur?: string; auteurNom?: string }
 export interface NouveauFideleC { nom: string; prenom: string; carnet: string; telephone: string; departement: string }
 
 // Compte collaborateur (créé et configuré par le pasteur, §3.4)
