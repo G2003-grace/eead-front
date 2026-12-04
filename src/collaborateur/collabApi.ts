@@ -3,6 +3,7 @@ import type { Action, Module, Perms } from '../lib/types'
 import { api, dateLocale, heureLocale, tout } from '../lib/http'
 import { nomAuteur } from '../lib/apiTypes'
 import type { BCloture, BDime, BFidele, BHistorique, BOffrande, BUser } from '../lib/apiTypes'
+import type { FideleImportPayload } from '../lib/importFideles'
 import type { ActionC, CompteCollab, Dime, FideleC, Mode, ModuleActionC, NouveauFideleC, OffrandeC, Statut, TypeActionC } from './types'
 
 export const SEANCES = ['Dimanche culte', 'Enseignement Mardi', 'Culte Jeudi', "Culte d'actions de grâces", 'Offrande spéciale']
@@ -55,6 +56,12 @@ export async function addFideleC(n: NouveauFideleC): Promise<{ ok: boolean; erre
     return { ok: true }
   } catch (e) { return { ok: false, erreur: e instanceof Error ? e.message : "L'enregistrement a échoué." } }
 }
+export async function importerFidelesC(fideles: FideleImportPayload[]): Promise<{ ok: boolean; importes?: number; ignores?: number; erreur?: string }> {
+  try {
+    const r = await api<{ importes: number; ignores: number }>('/fideles/import', { method: 'POST', body: { fideles } })
+    return { ok: true, importes: r.importes, ignores: r.ignores }
+  } catch (e) { return { ok: false, erreur: e instanceof Error ? e.message : "L'importation a échoué." } }
+}
 /** Prochain numéro de carnet libre, proposé par le serveur. */
 /** Dîmes validées et non annulées (RM-14). */
 export async function getDimes(): Promise<Dime[]> {
@@ -64,9 +71,20 @@ export async function addDime(d: { fideleId: string; date: string; montant: numb
   const r = await api<BDime>('/dimes', { method: 'POST', body: { fidele_id: d.fideleId, date_collecte: d.date, montant: d.montant, mode_paiement: d.mode, culte: d.culte } })
   return versDime(r)
 }
-/** Correction avec motif obligatoire (RM-05), tracée dans le journal (RM-06). */
-export async function modifierDime(id: string, montant: number, motif: string): Promise<void> {
-  await api(`/dimes/${id}`, { method: 'PUT', body: { montant, note_correction: motif } })
+/** Modification d'un fidèle (carnet, nom, prénom) depuis le registre, tracée dans le journal. */
+export async function modifierFideleChampC(id: string, maj: { carnet?: string; nom?: string; prenom?: string }): Promise<{ ok: boolean; erreur?: string }> {
+  try {
+    const corps: Record<string, string> = {}
+    if (maj.carnet !== undefined) corps.numero_carnet = maj.carnet.trim()
+    if (maj.nom !== undefined) corps.nom = maj.nom.trim()
+    if (maj.prenom !== undefined) corps.prenom = maj.prenom.trim()
+    await api(`/fideles/${id}`, { method: 'PUT', body: corps })
+    return { ok: true }
+  } catch (e) { return { ok: false, erreur: e instanceof Error ? e.message : 'La modification a échoué.' } }
+}
+/** Correction avec motif optionnel, tracée dans le journal (RM-06). */
+export async function modifierDime(id: string, montant: number, motif?: string): Promise<void> {
+  await api(`/dimes/${id}`, { method: 'PUT', body: { montant, ...(motif?.trim() ? { note_correction: motif.trim() } : {}) } })
 }
 
 export async function getOffrandes(): Promise<OffrandeC[]> {

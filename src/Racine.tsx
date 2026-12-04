@@ -11,6 +11,7 @@ import FormMotDePasse from './components/FormMotDePasse'
 import ChampMotDePasse from './components/ChampMotDePasse'
 import Accueil from './Accueil'
 import MotDePasseOublie from './components/MotDePasseOublie'
+import Chargement from './components/Chargement'
 
 type Espace = 'admin' | 'collaborateur'
 interface Session { espace: Espace; profil: Profil }
@@ -55,7 +56,7 @@ export default function Racine() {
     setSession(null); setAChoisir(null); setMdp(''); setErreur('')
   }
 
-  if (verif) return <div className="ac"><main className="ac-carte"><p className="ac-sub">Chargement…</p></main></div>
+  if (verif) return <div className="ac"><main className="ac-carte"><Chargement label="Vérification de votre session…" compact /></main></div>
   if (session?.espace === 'admin') return <AuthProvider profilInitial={session.profil} onSignOut={deconnecter}><App /></AuthProvider>
   if (session?.espace === 'collaborateur') return <CollaborateurApp onDeconnexion={deconnecter} />
 

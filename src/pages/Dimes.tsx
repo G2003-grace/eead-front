@@ -1,18 +1,21 @@
 import { aujourdhui, DEPARTEMENTS, departementDe, fcfa, libelleDepartement, NON_CLASSE } from '../lib/config'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, FileText, Printer } from 'lucide-react'
+import { Calendar, Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { addVersement, getDimes, updateFidele, updateVersement } from '../lib/api'
 import { notifier } from '../lib/dialogue'
 import type { DimesData, NouveauVersement } from '../lib/types'
 import VersementForm from '../components/VersementForm'
+import BoutonExporter from '../components/BoutonExporter'
+import Chargement from '../components/Chargement'
+import Pager from '../components/Pager'
 import { telechargerCsv, telechargerPdfDimes } from '../lib/export'
 
 type CelluleEdit =
   | { kind: 'fidele'; fideleId: string; champ: 'carnet' | 'nom' | 'prenom'; valeur: string; orig: string }
   | { kind: 'montant'; fideleId: string; date: string; valeur: string; orig: number }
 
-const PAGE = 10
+const PAGE = 20
 const MOIS = ['Janv', 'Févr', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sept', 'Oct', 'Nov', 'Déc']
 const MOIS_LONGS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre']
 const num = (n: number): string => new Intl.NumberFormat('fr-FR').format(n)
@@ -35,7 +38,6 @@ export default function Dimes() {
   const [vue, setVue] = useState<'mensuelle' | 'annuelle'>('mensuelle')
   const [periodeOuverte, setPeriodeOuverte] = useState(false)
   const [dep, setDep] = useState('')
-  const [exportOuvert, setExportOuvert] = useState(false)
   const [exportPdfEnCours, setExportPdfEnCours] = useState(false)
   const [impression, setImpression] = useState(false)
   const [edit, setEdit] = useState<CelluleEdit | null>(null)
@@ -45,7 +47,6 @@ export default function Dimes() {
   const [msg, setMsg] = useState('')
 
   const periodeRef = useRef<HTMLDivElement>(null)
-  const exportRef = useRef<HTMLDivElement>(null)
   const ignoreBlurRef = useRef(false)
   const savingRef = useRef(false)
 
@@ -54,13 +55,9 @@ export default function Dimes() {
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
       if (periodeRef.current && !periodeRef.current.contains(e.target as Node)) setPeriodeOuverte(false)
-      if (exportRef.current && !exportRef.current.contains(e.target as Node)) setExportOuvert(false)
     }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setPeriodeOuverte(false)
-        setExportOuvert(false)
-      }
+      if (e.key === 'Escape') setPeriodeOuverte(false)
     }
     document.addEventListener('mousedown', onDown)
     document.addEventListener('keydown', onKey)
@@ -256,20 +253,25 @@ export default function Dimes() {
   const libelleFiltreDep = dep ? libelleDepartement(dep) : 'Tous les départements'
 
   const exporterExcel = () => {
-    setExportOuvert(false)
     const depSlug = dep ? `-${dep.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')}` : ''
+    const filtreInfos = [
+      `Période : ${vue === 'mensuelle' ? `${libellePeriode} (Vue mensuelle)` : `${libellePeriode} (Vue annuelle)`}`,
+      `Département : ${libelleFiltreDep}`,
+      ...(q.trim() ? [`Recherche : « ${q.trim()} »`] : []),
+      `Fidèles : ${lignes.length}`,
+    ].join('   |   ')
     const rows: (string | number)[][] = [
-      ['EEAD La Bénédiction — Rapport des Dîmes', vue === 'mensuelle' ? `Mois : ${libellePeriode}` : libellePeriode, `Département : ${libelleFiltreDep}`],
+      ['EEAD La Bénédiction — Gestion des Dîmes'],
+      [filtreInfos],
       [],
       ['N°', 'Nom', 'Prénom', 'Département', ...cols.map((c) => c.label), 'Total (FCFA)'],
       ...lignes.map((l) => [l.carnet, l.nom, l.prenom, libelleDepartement(departementDe(l.departement)), ...l.v, l.total]),
       ['TOTAL GÉNÉRAL', '', '', '', ...totaux, totalGeneral],
     ]
-    telechargerCsv(`dimes-${vue === 'mensuelle' ? mois : anneeVue}${depSlug}.csv`, rows)
+    telechargerCsv(`dimes-${vue === 'mensuelle' ? mois : anneeVue}${depSlug}.xlsx`, rows)
   }
 
   const exporterPdf = async () => {
-    setExportOuvert(false)
     setExportPdfEnCours(true)
     try {
       const depSlug = dep ? `-${dep.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')}` : ''
@@ -292,51 +294,21 @@ export default function Dimes() {
   }
 
   const imprimer = () => {
-    setExportOuvert(false)
     setImpression(true)
   }
 
-  if (!data) return <div className="page">Chargement…</div>
+  if (!data) return <Chargement label="Chargement des dîmes…" />
 
   return (
     <div className="page page-dimes">
       <div className="head">
         <div>
-          <h1>Rapport des Dîmes</h1>
+          <h1>Gestion des Dîmes</h1>
           <p className="sub">Tableau de suivi des contributions financières des fidèles (exprimé en FCFA).</p>
         </div>
         <div className="btns">
           {can('dimes', 'ajouter') && <button className="btn" onClick={() => { setMsg(''); setAjout(true) }}>Enregistrer un versement</button>}
-          <div className="export-wrap" ref={exportRef}>
-            <button
-              type="button"
-              className="ghost avec-icone"
-              disabled={exportPdfEnCours}
-              onClick={() => setExportOuvert((o) => !o)}
-              aria-expanded={exportOuvert}
-              aria-haspopup="menu"
-            >
-              <Download size={16} aria-hidden="true" />
-              <span>{exportPdfEnCours ? 'EXPORT...' : 'EXPORTER'}</span>
-              <ChevronDown size={15} className={exportOuvert ? 'rot' : ''} aria-hidden="true" />
-            </button>
-            {exportOuvert && (
-              <div className="export-menu" role="menu" aria-label="Format d'exportation">
-                <button type="button" role="menuitem" onClick={() => void exporterPdf()}>
-                  <FileText size={16} aria-hidden="true" />
-                  <span>Exporter en PDF</span>
-                </button>
-                <button type="button" role="menuitem" onClick={exporterExcel}>
-                  <FileSpreadsheet size={16} aria-hidden="true" />
-                  <span>Exporter en Excel</span>
-                </button>
-                <button type="button" role="menuitem" onClick={imprimer}>
-                  <Printer size={16} aria-hidden="true" />
-                  <span>Imprimer</span>
-                </button>
-              </div>
-            )}
-          </div>
+          <BoutonExporter chargement={exportPdfEnCours} onPdf={exporterPdf} onExcel={exporterExcel} onImprimer={imprimer} />
         </div>
       </div>
 
@@ -480,14 +452,19 @@ export default function Dimes() {
           <table className="dimes">
             <thead><tr><th className="dimes-sticky">N°</th><th>Nom</th><th>Prénom</th>{cols.map((c) => <th key={c.key} className="r">{c.label}</th>)}<th className="r">Total</th></tr></thead>
             <tbody>
-              {affichees.map((l) => (
+              {affichees.map((l) => {
+                const editCarnet = edit?.kind === 'fidele' && edit.fideleId === l.id && edit.champ === 'carnet'
+                const editNom = edit?.kind === 'fidele' && edit.fideleId === l.id && edit.champ === 'nom'
+                const editPrenom = edit?.kind === 'fidele' && edit.fideleId === l.id && edit.champ === 'prenom'
+                return (
                 <tr key={l.id}>
                   <td
                     className="mono dimes-sticky dimes-edit-cell"
                     onDoubleClick={() => demarrerEditFidele(l.id, 'carnet', l.carnet)}
                     title="Double-cliquez pour modifier le matricule"
                   >
-                    {edit?.kind === 'fidele' && edit.fideleId === l.id && edit.champ === 'carnet' ? (
+                    <span className={editCarnet ? 'dimes-cell-val cache' : 'dimes-cell-val'}>{l.carnet}</span>
+                    {editCarnet && (
                       <input
                         className="dimes-inline-input"
                         autoFocus
@@ -499,14 +476,15 @@ export default function Dimes() {
                           else if (e.key === 'Escape') { ignoreBlurRef.current = true; setEdit(null) }
                         }}
                       />
-                    ) : l.carnet}
+                    )}
                   </td>
                   <td
                     className="dimes-edit-cell"
                     onDoubleClick={() => demarrerEditFidele(l.id, 'nom', l.nom)}
                     title="Double-cliquez pour modifier le nom"
                   >
-                    {edit?.kind === 'fidele' && edit.fideleId === l.id && edit.champ === 'nom' ? (
+                    <span className={editNom ? 'dimes-cell-val cache' : 'dimes-cell-val'}><b>{l.nom}</b></span>
+                    {editNom && (
                       <input
                         className="dimes-inline-input"
                         autoFocus
@@ -518,14 +496,15 @@ export default function Dimes() {
                           else if (e.key === 'Escape') { ignoreBlurRef.current = true; setEdit(null) }
                         }}
                       />
-                    ) : <b>{l.nom}</b>}
+                    )}
                   </td>
                   <td
                     className="dimes-edit-cell"
                     onDoubleClick={() => demarrerEditFidele(l.id, 'prenom', l.prenom)}
                     title="Double-cliquez pour modifier le prénom"
                   >
-                    {edit?.kind === 'fidele' && edit.fideleId === l.id && edit.champ === 'prenom' ? (
+                    <span className={editPrenom ? 'dimes-cell-val cache' : 'dimes-cell-val'}>{l.prenom}</span>
+                    {editPrenom && (
                       <input
                         className="dimes-inline-input"
                         autoFocus
@@ -537,7 +516,7 @@ export default function Dimes() {
                           else if (e.key === 'Escape') { ignoreBlurRef.current = true; setEdit(null) }
                         }}
                       />
-                    ) : l.prenom}
+                    )}
                   </td>
                   {l.v.map((x, i) => {
                     const colKey = cols[i].key
@@ -549,7 +528,8 @@ export default function Dimes() {
                         onDoubleClick={() => demarrerEditMontant(l.id, colKey, x)}
                         title={vue === 'mensuelle' ? 'Double-cliquez pour modifier le montant' : 'Double-cliquez pour ouvrir ce mois et éditer'}
                       >
-                        {enEdition ? (
+                        <span className={enEdition ? 'dimes-cell-val cache' : 'dimes-cell-val'}>{num(x)}</span>
+                        {enEdition && (
                           <input
                             type="number"
                             min={1}
@@ -563,26 +543,25 @@ export default function Dimes() {
                               else if (e.key === 'Escape') { ignoreBlurRef.current = true; setEdit(null) }
                             }}
                           />
-                        ) : num(x)}
+                        )}
                       </td>
                     )
                   })}
                   <td className="r tot">{num(l.total)}</td>
                 </tr>
-              ))}
+                )
+              })}
               {!affichees.length && <tr><td colSpan={cols.length + 4} className="vide">Aucun fidèle ne correspond à ces filtres.</td></tr>}
             </tbody>
             <tfoot><tr><td className="dimes-sticky">TOTAL</td><td colSpan={2}>GÉNÉRAL</td>{totaux.map((t, i) => <td key={i} className="r">{num(t)}</td>)}<td className="r tot">{num(totalGeneral)}</td></tr></tfoot>
           </table>
         </div>
-        <div className="pager">
-          <small>Affichage de {lignes.length ? (pageCourante - 1) * PAGE + 1 : 0} à {Math.min(pageCourante * PAGE, lignes.length)} sur {(q || dep) ? lignes.length : data?.totalFideles ?? 0} fidèles • Double-cliquez sur une cellule pour éditer</small>
-          <div>
-            <button disabled={pageCourante === 1} onClick={() => setPage(pageCourante - 1)}>Précédent</button>
-            {Array.from({ length: pages }, (_, i) => <button key={i} className={pageCourante === i + 1 ? 'on' : ''} onClick={() => setPage(i + 1)}>{i + 1}</button>)}
-            <button disabled={pageCourante === pages} onClick={() => setPage(pageCourante + 1)}>Suivant</button>
-          </div>
-        </div>
+        <Pager
+          page={pageCourante}
+          pages={pages}
+          onPage={setPage}
+          texte={`Affichage de ${lignes.length ? (pageCourante - 1) * PAGE + 1 : 0} à ${Math.min(pageCourante * PAGE, lignes.length)} sur ${(q || dep) ? lignes.length : data?.totalFideles ?? 0} fidèles • Double-cliquez sur une cellule pour éditer`}
+        />
       </div>
 
       <div className="dimes-print-signatures" aria-hidden={!impression}>
@@ -592,8 +571,8 @@ export default function Dimes() {
           <i />
         </div>
         <div>
-          <b>Le Pasteur / Responsable</b>
-          <span>Visa, signature et cachet :</span>
+          <b>Le Pasteur</b>
+          <span>Signature et cachet :</span>
           <i />
         </div>
       </div>

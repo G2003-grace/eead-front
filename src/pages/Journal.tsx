@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { getJournal } from '../lib/api'
 import { telechargerCsv } from '../lib/export'
 import Pager from '../components/Pager'
+import Chargement from '../components/Chargement'
 import type { JournalData, TypeAction } from '../lib/types'
 
-const PAGE = 5
+const PAGE = 20
 const dt = (iso: string): string => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)} à ${iso.slice(11, 16)}`
 const init = (n: string): string => n.split(/[\s-]+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()
 const CRITIQUE: TypeAction[] = ['Modification', 'Annulation']
@@ -23,7 +24,7 @@ export default function Journal() {
     e.description.toLowerCase().includes(q.toLowerCase()) && (!user || e.utilisateur === user) &&
     (!module || e.module === module) && (!du || e.date.slice(0, 10) >= du) && (!au || e.date.slice(0, 10) <= au),
   ), [d, q, user, module, du, au])
-  if (!d) return <div className="page">Chargement…</div>
+  if (!d) return <Chargement label="Chargement du journal d'activité…" />
 
   const users = [...new Set(d.entrees.map((e) => e.utilisateur))]
   const modules = [...new Set(d.entrees.map((e) => e.module))]
@@ -75,25 +76,34 @@ export default function Journal() {
         <div className="card stat"><span>Collaborateurs actifs</span><b>{d.stats.actifs}</b></div>
       </div>
 
-      <div className="card tools wrap">
-        <input placeholder="Rechercher dans les descriptions" value={q} onChange={(e) => filtre(() => setQ(e.target.value))} />
+      <div className="card tools wrap journal-tools">
+        <input className="journal-search" placeholder="Rechercher dans les descriptions…" value={q} onChange={(e) => filtre(() => setQ(e.target.value))} />
         <select value={user} onChange={(e) => filtre(() => setUser(e.target.value))} aria-label="Utilisateur"><option value="">Tous les utilisateurs</option>{users.map((u) => <option key={u}>{u}</option>)}</select>
         <select value={module} onChange={(e) => filtre(() => setModule(e.target.value))} aria-label="Module"><option value="">Tous les modules</option>{modules.map((m) => <option key={m}>{m}</option>)}</select>
-        <input type="date" value={du} onChange={(e) => filtre(() => setDu(e.target.value))} aria-label="Du" />
-        <input type="date" value={au} onChange={(e) => filtre(() => setAu(e.target.value))} aria-label="Au" />
+        <input className="journal-date-input" type="date" value={du} onChange={(e) => filtre(() => setDu(e.target.value))} aria-label="Du" title="Date de début" />
+        <input className="journal-date-input" type="date" value={au} onChange={(e) => filtre(() => setAu(e.target.value))} aria-label="Au" title="Date de fin" />
       </div>
 
       <div className="card nopad">
         <div className="scroll">
-          <table>
+          <table className="journal-table">
             <thead><tr><th>Date &amp; heure</th><th>Utilisateur</th><th>Action</th><th>Module</th><th>Description détaillée</th></tr></thead>
             <tbody>
               {vue.map((e) => (
                 <tr key={e.id}>
-                  <td><small>{dt(e.date)}</small></td>
-                  <td><span className="av">{init(e.utilisateur)}</span><b>{e.utilisateur}</b><small>{e.email}</small></td>
-                  <td><span className={CRITIQUE.includes(e.action) ? 'tag Jeune' : 'tag'}>{e.action}</span></td>
-                  <td className="lien">{e.module}</td><td>{e.description}</td>
+                  <td className="journal-date"><small>{dt(e.date)}</small></td>
+                  <td>
+                    <div className="cell-user">
+                      <span className="av">{init(e.utilisateur)}</span>
+                      <div>
+                        <b>{e.utilisateur}</b>
+                        <small>{e.email}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="journal-nowrap"><span className={CRITIQUE.includes(e.action) ? 'tag Jeune' : 'tag'}>{e.action}</span></td>
+                  <td className="lien journal-nowrap">{e.module}</td>
+                  <td className="journal-desc">{e.description}</td>
                 </tr>
               ))}
               {!vue.length && <tr><td colSpan={5} className="vide">Aucune action ne correspond à ces filtres.</td></tr>}

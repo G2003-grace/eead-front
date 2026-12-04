@@ -88,7 +88,7 @@ export default function TableauDeBord({ fideles, dimes, offrandes, aller }: Prop
           <tbody>{ops.map((o) => (
             <tr key={o.cle}><td><b>{dateCourte(o.date)}</b><small>{o.heure.slice(0, 5)}</small></td>
               <td><span className={o.type === 'Dîme' ? 'cb-tag' : 'cb-tag rouge'}>{o.type}</span></td>
-              <td><span className="cb-ini">{o.ini}</span><b>{o.titre}</b><small className="cb-sous">{o.sous}</small></td>
+              <td><div className="cb-cell-user"><span className="cb-ini">{o.ini}</span><div><b>{o.titre}</b><small className="cb-sous">{o.sous}</small></div></div></td>
               <td>{o.mode}</td><td className="r"><b>{num(o.montant)}</b> FCFA</td>
               <td><button className="cb-ic" aria-label="Imprimer le reçu" title="Imprimer le reçu" onClick={o.imprimer}><Printer size={16} aria-hidden="true" /></button></td></tr>
           ))}

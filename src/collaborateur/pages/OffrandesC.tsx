@@ -12,7 +12,7 @@ import { saisir } from '../../lib/dialogue'
 import { Pencil, Printer } from 'lucide-react'
 
 interface Props { offrandes: OffrandeC[]; recharger: () => Promise<void> }
-const PAGE = 5
+const PAGE = 20
 const RACCOURCIS = [10000, 25000, 50000]
 
 export default function OffrandesC({ offrandes, recharger }: Props) {
@@ -104,7 +104,7 @@ export default function OffrandesC({ offrandes, recharger }: Props) {
             )}
             <label className="cb-champ">Montant de l'offrande (FCFA)<span className="cb-montant"><input ref={champ} inputMode="numeric" placeholder="Ex : 50000" value={montant ? num(montant) : ''} onChange={(e) => setMontant(Number(e.target.value.replace(/\D/g, '')))} /><i>FCFA</i></span></label>
             <div className="cb-chips">Raccourcis :{RACCOURCIS.map((r) => <button key={r} onClick={() => setMontant(r)}>{num(r)}</button>)}</div>
-            <p className="cb-info">La date de collecte est conservée automatiquement pour les saisies consécutives afin d'accélérer l'encaissement des paniers post-culte.</p>
+            <p className="cb-info">La date de collecte est conservée automatiquement pour les saisies consécutives afin d'accélérer l'encaissement.</p>
             <div className="cb-row"><button className="cb-lien" onClick={() => { setMontant(0); setPrecision(''); setAutreCategorie(''); setErr(''); setMsg('') }}>Annuler</button><button className="cb-btn" onClick={() => void enregistrer()}>Enregistrer l'offrande</button></div>
           </div>
         ) : <AccesRefuse quoi="à l'enregistrement des offrandes" compact />}

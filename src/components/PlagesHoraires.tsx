@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ajouterPlage, basculerPlage, definirControleHoraires, getHoraires, modifierPlage, supprimerPlage } from '../lib/api'
 import type { EtatHoraires, Plage } from '../lib/api'
 import { confirmer } from '../lib/dialogue'
+import Chargement from './Chargement'
 
 const JOURS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi']
 const ORDRE = [1, 2, 3, 4, 5, 6, 0] // affichage du lundi au dimanche
@@ -20,7 +21,7 @@ export default function PlagesHoraires() {
   useEffect(() => { void charger() }, [])
 
   if (erreurChargement) return <p className="err" role="alert">{erreurChargement} <button className="ghost petit" onClick={() => void charger()}>Réessayer</button></p>
-  if (!etat) return <p className="sub">Chargement des plages horaires…</p>
+  if (!etat) return <Chargement label="Chargement des plages horaires…" compact />
 
   const info = (ok: boolean, texte: string) => setMsg({ ok, texte })
   const trier = (l: Plage[]) => [...l].sort((a, b) => ORDRE.indexOf(a.jour_semaine) - ORDRE.indexOf(b.jour_semaine) || a.heure_debut.localeCompare(b.heure_debut))

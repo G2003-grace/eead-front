@@ -3,7 +3,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { ChartLine, Table2 } from 'lucide-react'
 import { fcfa } from '../lib/config'
 import { AMBRE, BLEU } from './Courbe'
-import { ROUGE, VERT, court, tickAvecSolde } from './axeSolde'
+import { ROUGE, VERT, court, propsAxeMontants, tickAvecSolde } from './axeSolde'
 
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 const MOIS_COURTS = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc']
@@ -113,11 +113,11 @@ export default function GraphiqueSemaines({ mois, entrees, sorties, precedent }:
           </div>
           <div className="gf-chart-cadre" role="img" aria-label={`Entrées et dépenses par semaine. ${phrase}`} style={{ width: '100%', height: 260 }}>
             <ResponsiveContainer width="100%" height={260} minWidth={100} minHeight={260}>
-              <LineChart data={semaines} margin={{ top: 16, right: 14, left: 14, bottom: 0 }}>
+              <LineChart data={semaines} margin={{ top: 24, right: 14, left: 4, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="#f0f2f5" />
                 <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: '#d0d5dd' }} interval="preserveStartEnd" minTickGap={10} padding={{ left: 16, right: 16 }} height={52}
                   tick={tickAvecSolde(Object.fromEntries(semaines.map((x) => [x.label, x.solde])), enCours)} />
-                <YAxis hide domain={[0, 'auto']} />
+                <YAxis {...propsAxeMontants()} />
                 <Tooltip content={bulle} cursor={{ stroke: '#d0d5dd' }} />
                 <Line type="monotone" dataKey="entrees" name="Entrées" stroke={BLEU} strokeWidth={2.5} dot={{ r: 4, fill: '#fff', stroke: BLEU, strokeWidth: 2 }} activeDot={{ r: 6 }} isAnimationActive={false} />
                 <Line type="monotone" dataKey="sorties" name="Dépenses" stroke={AMBRE} strokeWidth={2.5} dot={{ r: 4, fill: '#fff', stroke: AMBRE, strokeWidth: 2 }} activeDot={{ r: 6 }} isAnimationActive={false} />

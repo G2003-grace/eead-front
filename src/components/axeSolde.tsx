@@ -12,6 +12,26 @@ export const court = (n: number): string => {
   return `${s}${a}`
 }
 
+/** Formate un montant sur l'axe des ordonnées (ex. « 1,5 M », « 500 k », « 2,5 k », « 0 »). */
+export const montantAxe = (n: number): string => {
+  const a = Math.abs(n), s = n < 0 ? '−' : ''
+  if (a >= 1e6) return `${s}${(a / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} M`
+  if (a >= 1e3) return `${s}${(a / 1e3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} k`
+  return `${s}${Math.round(a).toLocaleString('fr-FR')}`
+}
+
+/** Propriétés partagées de l'axe des ordonnées (montants en FCFA). */
+export const propsAxeMontants = (negatif = false) => ({
+  domain: (negatif ? ['auto', 'auto'] : [0, 'auto']) as [number | 'auto', 'auto'],
+  width: 56,
+  allowDecimals: false,
+  axisLine: { stroke: '#d0d5dd' },
+  tickLine: false,
+  tick: { fill: '#667085', fontSize: 11 },
+  tickFormatter: (v: number) => montantAxe(Number(v)),
+  label: { value: 'FCFA', position: 'top' as const, offset: 8, fill: '#98a2b3', fontSize: 10 },
+})
+
 export const tickAvecSolde = (soldes: Record<string, number>, enCours?: string) =>
   (p: { x?: unknown; y?: unknown; payload?: { value?: string } }) => {
     const v = p.payload?.value ?? ''

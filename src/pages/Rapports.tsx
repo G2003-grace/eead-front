@@ -5,10 +5,11 @@ import { telechargerCsv } from '../lib/export'
 import Pager from '../components/Pager'
 import type { RapportData } from '../lib/types'
 import GraphiqueSemaines from '../components/GraphiqueSemaines'
+import Chargement from '../components/Chargement'
 import RapportsDimes from './RapportsDimes'
 import { useActualisation } from '../lib/useActualisation'
 
-const PAGE = 10
+const PAGE = 20
 const moisAvant = (m: string): string => { const [a, n] = m.split('-').map(Number); const d = new Date(a, n - 2, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }
 const pct = (n: number, t: number): string => (t ? ((n / t) * 100).toFixed(1) : '0') + '%'
 const quand = (iso: string): string => new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -33,7 +34,7 @@ function VueFinanciere() {
   const liste = useMemo(() => (d?.transactions ?? []).filter((t) =>
     (!type || t.type === type) && (!collab || t.collaborateur === collab) &&
     `${t.donateur} ${t.collaborateur} ${t.methode}`.toLowerCase().includes(q.toLowerCase())), [d, type, collab, q])
-  if (!d) return <div className="page">Chargement…</div>
+  if (!d) return <Chargement label="Chargement des rapports…" />
 
   const t = d.totaux
   const total = t.dimes + t.offrandes + t.dons
@@ -45,18 +46,18 @@ function VueFinanciere() {
 
   return (
     <div className="page">
-      <div className="card between">
+      <div className="card between rapports-head">
         <div>
           <h1>Rapports financiers avancés</h1>
           <p className="sub">Analysez les flux financiers de l'EEAD La Bénédiction. Filtrez par période, type de contribution ou collaborateur pour générer des bilans détaillés.</p>
         </div>
-        <div className="btns col-btn">
+        <div className="btns">
           <button className="ghost" onClick={() => window.print()}>Imprimer</button>
           <button className="btn" onClick={() => telechargerCsv(`rapport-${mois}.csv`, [['Date', 'Type', 'Donateur', 'Collaborateur', 'Méthode', 'Montant (FCFA)'], ...liste.map((x) => [quand(x.date), x.type, x.donateur, x.collaborateur, x.methode, x.montant])])}>Exporter</button>
         </div>
       </div>
 
-      <div className="card tools wrap">
+      <div className="card rapports-tools">
         <label className="champ">Période d'analyse<input type="month" value={mois} onChange={(e) => { if (e.target.value) { setMois(e.target.value); setPage(1) } }} /></label>
         <label className="champ">Type de contribution<select value={type} onChange={(e) => { setType(e.target.value); setPage(1) }}><option value="">Tous les types</option><option>Dîme</option><option>Offrande</option><option>Don Spécial</option></select></label>
         <label className="champ">Collaborateur<select value={collab} onChange={(e) => { setCollab(e.target.value); setPage(1) }}><option value="">Tous les collaborateurs</option>{collabs.map((c) => <option key={c}>{c}</option>)}</select></label>
@@ -87,7 +88,7 @@ function VueFinanciere() {
 
       <div className="card nopad">
         <div className="between pad"><div><h2>Transactions récentes du rapport</h2><p className="sub">Entrées correspondant aux filtres sélectionnés</p></div>
-          <input placeholder="Filtrer dans la table…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} /></div>
+          <input className="table-search" placeholder="Filtrer dans la table…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} /></div>
         <div className="scroll">
           <table>
             <thead><tr><th>Date</th><th>Type</th><th>Fidèle / donateur</th><th>Collaborateur</th><th>Méthode</th><th className="r">Montant</th><th>Statut</th></tr></thead>

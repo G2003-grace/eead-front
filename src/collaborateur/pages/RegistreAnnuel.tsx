@@ -1,20 +1,25 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { telechargerCsv } from '../../lib/export'
+import { notifier } from '../../lib/dialogue'
 import Pager from '../../components/Pager'
+import { can, modifierFideleChampC } from '../collabApi'
 import { avecHistorique, moisCourant, MOIS_COURTS, OBJECTIF_MENSUEL, somme, VISA } from '../registresApi'
 import { MOIS, num } from '../util'
 import type { Dime, FideleC } from '../types'
 
-interface Props { fideles: FideleC[]; dimes: Dime[]; onglets: ReactNode }
-const PAGE = 12
+interface Props { fideles: FideleC[]; dimes: Dime[]; recharger?: () => Promise<void>; onOuvrirMois?: (mois: string) => void; onglets: ReactNode }
+const PAGE = 20
 
-export default function RegistreAnnuel({ fideles, dimes, onglets }: Props) {
+export default function RegistreAnnuel({ fideles, dimes, recharger, onOuvrirMois, onglets }: Props) {
   const [annee, setAnnee] = useState(() => new Date().getFullYear())
   const [q, setQ] = useState('')
   const [statut, setStatut] = useState('')
   const [ordre, setOrdre] = useState('carnet')
   const [page, setPage] = useState(1)
+  const [edit, setEdit] = useState<{ fideleId: string; champ: 'carnet' | 'nom' | 'prenom'; valeur: string; orig: string } | null>(null)
+  const savingRef = useRef(false)
+  const ignoreBlurRef = useRef(false)
   const [consolide] = useState(() => new Date().toTimeString().slice(0, 5))
   const tous = useMemo(() => avecHistorique(fideles, dimes), [fideles, dimes])
   const cle = (i: number): string => `${annee}-${String(i + 1).padStart(2, '0')}`
@@ -51,6 +56,33 @@ export default function RegistreAnnuel({ fideles, dimes, onglets }: Props) {
   const filtre = (f: () => void) => { f(); setPage(1) }
   const cellule = (n: number): string => (n ? num(n) : '—')
 
+  const demarrerEditFidele = (id: string, champ: 'carnet' | 'nom' | 'prenom', valeur: string) => {
+    if (!can('fideles', 'modifier')) {
+      notifier(false, "Vous n'avez pas la permission de modifier les fidèles.")
+      return
+    }
+    ignoreBlurRef.current = false
+    setEdit({ fideleId: id, champ, valeur, orig: valeur })
+  }
+
+  const validerEdit = async () => {
+    if (ignoreBlurRef.current) { ignoreBlurRef.current = false; return }
+    if (savingRef.current || !edit) return
+    const courant = edit
+    setEdit(null)
+    const val = courant.valeur.trim()
+    if (!val || val === courant.orig) return
+    savingRef.current = true
+    try {
+      const r = await modifierFideleChampC(courant.fideleId, { [courant.champ]: val })
+      if (!r.ok) { notifier(false, r.erreur ?? 'La modification a échoué.'); return }
+      await recharger?.()
+      notifier(true, 'Fidèle mis à jour et journalisé.')
+    } finally {
+      savingRef.current = false
+    }
+  }
+
   return (
     <div className="cb-page">
       {onglets}
@@ -81,25 +113,101 @@ export default function RegistreAnnuel({ fideles, dimes, onglets }: Props) {
 
       <div className="cb-card cb-tools">
         <input placeholder="Rechercher par N° Carnet, Nom ou Prénom…" value={q} onChange={(e) => filtre(() => setQ(e.target.value))} aria-label="Recherche" />
-        <label className="cb-champ ligne">Statut
+        <label className="cb-champ-inline">Statut
           <select value={statut} onChange={(e) => filtre(() => setStatut(e.target.value))}><option value="">Tous les fidèles</option><option>Membre</option><option>Sous discipline</option><option value="aucun">Sans statut</option></select></label>
-        <label className="cb-champ ligne">Ordre
+        <label className="cb-champ-inline">Ordre
           <select value={ordre} onChange={(e) => setOrdre(e.target.value)}><option value="carnet">N° Carnet (croissant)</option><option value="carnet-desc">N° Carnet (décroissant)</option><option value="nom">Nom (A → Z)</option><option value="total">Total (décroissant)</option></select></label>
       </div>
 
       <div className="cb-card nopad">
         <div className="cb-scroll"><table className="cb-registre">
-          <thead><tr><th>N° carnet</th><th>Nom</th><th>Prénom</th>{MOIS_COURTS.map((m) => <th key={m} className="r">{m}</th>)}<th className="r cb-th-total">Total</th></tr></thead>
+          <thead><tr><th className="dimes-sticky">N° carnet</th><th>Nom</th><th>Prénom</th>{MOIS_COURTS.map((m) => <th key={m} className="r">{m}</th>)}<th className="r cb-th-total">Total</th></tr></thead>
           <tbody>
-            {vue.map((l) => (
-              <tr key={l.f.id}><td className="mono bleu">{l.f.carnet}</td><td><b>{l.f.nom.toUpperCase()}</b></td><td>{l.f.prenom}</td>
-                {l.v.map((x, i) => <td key={cle(i)} className="r">{cellule(x)}</td>)}<td className="r bleu cb-col-total"><b>{num(l.total)}</b></td></tr>
-            ))}
+            {vue.map((l) => {
+              const editCarnet = edit?.fideleId === l.f.id && edit.champ === 'carnet'
+              const editNom = edit?.fideleId === l.f.id && edit.champ === 'nom'
+              const editPrenom = edit?.fideleId === l.f.id && edit.champ === 'prenom'
+              return (
+                <tr key={l.f.id}>
+                  <td
+                    className="mono bleu dimes-sticky dimes-edit-cell"
+                    onDoubleClick={() => demarrerEditFidele(l.f.id, 'carnet', l.f.carnet)}
+                    title="Double-cliquez pour modifier le matricule"
+                  >
+                    <span className={editCarnet ? 'dimes-cell-val cache' : 'dimes-cell-val'}>{l.f.carnet}</span>
+                    {editCarnet && (
+                      <input
+                        className="dimes-inline-input"
+                        autoFocus
+                        value={edit.valeur}
+                        onChange={(e) => setEdit({ ...edit, valeur: e.target.value })}
+                        onBlur={() => void validerEdit()}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() }
+                          else if (e.key === 'Escape') { ignoreBlurRef.current = true; setEdit(null) }
+                        }}
+                      />
+                    )}
+                  </td>
+                  <td
+                    className="dimes-edit-cell"
+                    onDoubleClick={() => demarrerEditFidele(l.f.id, 'nom', l.f.nom)}
+                    title="Double-cliquez pour modifier le nom"
+                  >
+                    <span className={editNom ? 'dimes-cell-val cache' : 'dimes-cell-val'}><b>{l.f.nom.toUpperCase()}</b></span>
+                    {editNom && (
+                      <input
+                        className="dimes-inline-input"
+                        autoFocus
+                        value={edit.valeur}
+                        onChange={(e) => setEdit({ ...edit, valeur: e.target.value })}
+                        onBlur={() => void validerEdit()}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() }
+                          else if (e.key === 'Escape') { ignoreBlurRef.current = true; setEdit(null) }
+                        }}
+                      />
+                    )}
+                  </td>
+                  <td
+                    className="dimes-edit-cell"
+                    onDoubleClick={() => demarrerEditFidele(l.f.id, 'prenom', l.f.prenom)}
+                    title="Double-cliquez pour modifier le prénom"
+                  >
+                    <span className={editPrenom ? 'dimes-cell-val cache' : 'dimes-cell-val'}>{l.f.prenom}</span>
+                    {editPrenom && (
+                      <input
+                        className="dimes-inline-input"
+                        autoFocus
+                        value={edit.valeur}
+                        onChange={(e) => setEdit({ ...edit, valeur: e.target.value })}
+                        onBlur={() => void validerEdit()}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() }
+                          else if (e.key === 'Escape') { ignoreBlurRef.current = true; setEdit(null) }
+                        }}
+                      />
+                    )}
+                  </td>
+                  {l.v.map((x, i) => (
+                    <td
+                      key={cle(i)}
+                      className="r dimes-edit-cell"
+                      onDoubleClick={() => onOuvrirMois?.(cle(i))}
+                      title="Double-cliquez pour ouvrir ce mois et éditer"
+                    >
+                      {cellule(x)}
+                    </td>
+                  ))}
+                  <td className="r bleu cb-col-total"><b>{num(l.total)}</b></td>
+                </tr>
+              )
+            })}
             {!vue.length && <tr><td colSpan={16} className="cb-vide">Aucun fidèle ne correspond à ces critères.</td></tr>}
           </tbody>
-          <tfoot><tr><td colSpan={3}>TOTAL MENSUEL CONSOLIDÉ</td>{totauxMois.map((t, i) => <td key={cle(i)} className="r">{num(t)}</td>)}<td className="r cb-grand">{num(totalFiltre)}</td></tr></tfoot>
+          <tfoot><tr><td colSpan={3} className="dimes-sticky">TOTAL MENSUEL CONSOLIDÉ</td>{totauxMois.map((t, i) => <td key={cle(i)} className="r">{num(t)}</td>)}<td className="r cb-grand">{num(totalFiltre)}</td></tr></tfoot>
         </table></div>
-        <Pager page={page} pages={pages} onPage={setPage} texte={`Affichage de ${filtrees.length ? (page - 1) * PAGE + 1 : 0} à ${Math.min(page * PAGE, filtrees.length)} sur ${filtrees.length} fidèles enregistrés`} />
+        <Pager page={page} pages={pages} onPage={setPage} texte={`Affichage de ${filtrees.length ? (page - 1) * PAGE + 1 : 0} à ${Math.min(page * PAGE, filtrees.length)} sur ${filtrees.length} fidèles enregistrés • Double-cliquez sur une cellule pour éditer`} />
       </div>
 
       <div className="cb-trois deux">

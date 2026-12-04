@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { Area, CartesianGrid, ComposedChart, Legend, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { fcfa } from '../lib/config'
+import { propsAxeMontants } from './axeSolde'
 
 export interface Serie {
   cle: string
@@ -76,7 +77,7 @@ export default function Courbe({ donnees, axe, series, description, hauteur = 26
   return (
     <div className="courbe" role="img" aria-label={description} style={{ height: hauteur, minHeight: hauteur, width: '100%', maxWidth: '100%', position: 'relative' }}>
       <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={hauteur}>
-        <ComposedChart data={donnees} margin={{ top: 10, right: 12, left: 12, bottom: 0 }}>
+        <ComposedChart data={donnees} margin={{ top: 24, right: 12, left: 4, bottom: 0 }}>
           <defs>
             {series.map((s) => (
               <linearGradient key={s.cle} id={`${id}-${s.cle}`} x1="0" y1="0" x2="0" y2="1">
@@ -91,9 +92,8 @@ export default function Courbe({ donnees, axe, series, description, hauteur = 26
               label={{ value: 'Prévision', position: 'insideTop', fill: '#667085', fontSize: 12 }} />
           )}
           {negatif && <ReferenceLine y={0} stroke="#98a2b3" />}
-          <XAxis dataKey={axe} tickLine={false} axisLine={{ stroke: '#d0d5dd' }} tick={{ fill: '#667085', fontSize: 12 }} interval="preserveStartEnd" minTickGap={8} />
-          {/* Axe vertical masqué : les montants s'affichent dans la bulle au survol */}
-          <YAxis hide />
+          <XAxis dataKey={axe} tickLine={false} axisLine={{ stroke: '#d0d5dd' }} tick={{ fill: '#667085', fontSize: 12 }} interval="preserveStartEnd" minTickGap={8} padding={{ left: 10, right: 10 }} />
+          <YAxis {...propsAxeMontants(negatif)} />
           <Tooltip content={(p) => <Bulle active={p.active} label={p.label as string | number | undefined} donnees={donnees} axe={axe} series={series} enCours={enCours} />} cursor={{ stroke: '#98a2b3', strokeDasharray: '4 4' }} />
           {series.length > 1 && <Legend iconType="circle" iconSize={10} itemSorter={(x) => series.findIndex((s) => s.cle === x.dataKey)} wrapperStyle={{ fontSize: 13, paddingTop: 6 }} formatter={(nom) => <span style={{ color: '#344054' }}>{nom}</span>} />}
           {series.map((s) => (s.forme === 'ligne'

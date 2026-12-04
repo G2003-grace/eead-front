@@ -7,12 +7,13 @@ import { telechargerCsv } from '../lib/export'
 import { useAuth } from '../lib/auth'
 import DepenseForm from '../components/DepenseForm'
 import Pager from '../components/Pager'
+import Chargement from '../components/Chargement'
 import Courbe, { AMBRE } from '../components/Courbe'
 import { prevoir } from '../lib/prevision'
 import { useActualisation } from '../lib/useActualisation'
 import type { Depense } from '../lib/types'
 
-const PAGE = 10
+const PAGE = 20
 const moisCourant = (): string => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }
 const moisAvant = (m: string): string => { const [a, n] = m.split('-').map(Number); const d = new Date(a, n - 2, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }
 const MOIS_COURTS = ['Janv', 'Févr', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sept', 'Oct', 'Nov', 'Déc']
@@ -56,7 +57,7 @@ export function VueDepenses({ peutAjouter, peutModifier, estPasteur }: Props) {
   const filtree = useMemo(() => (liste ?? []).filter((d) => (!cat || d.categorie === cat)
     && (!q || `${d.titre} ${d.beneficiaire} ${d.description} ${d.categorie}`.toLowerCase().includes(q.toLowerCase()))), [liste, q, cat])
 
-  if (!liste) return <div className="page"><p className="sub">Chargement des dépenses…</p></div>
+  if (!liste) return <Chargement label="Chargement des dépenses…" />
 
   const total = liste.reduce((s, d) => s + d.montant, 0)
   const parCat = new Map<string, number>()

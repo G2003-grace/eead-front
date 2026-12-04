@@ -6,6 +6,7 @@ import type { Dime, FideleC, Mode } from '../collaborateur/types'
 import { classeDepartement, DEPARTEMENTS, departementDe, fcfa, libelleDepartement, NON_CLASSE, tendance } from '../lib/config'
 import { telechargerCsv } from '../lib/export'
 import Pager from '../components/Pager'
+import Chargement from '../components/Chargement'
 
 // Rapports des dîmes pour le pasteur : dimanche, mois, trimestre, semestre, année,
 // avec la répartition par département (hommes, femmes, jeunes garçons, jeunes filles, ados, enfants).
@@ -18,7 +19,7 @@ const PERIODES: { id: Periode; label: string }[] = [
   { id: 'semestre', label: 'Semestriel' }, { id: 'annee', label: 'Annuel' },
 ]
 const MODES: Mode[] = ['Espèces', 'Mobile Money', 'Virement bancaire']
-const PAGE = 15
+const PAGE = 20
 const deux = (n: number): string => String(n).padStart(2, '0')
 const jjmm = (iso: string): string => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 const auteur = (d: Dime): string => d.auteurNom ?? 'Registre papier'
@@ -215,7 +216,7 @@ export default function RapportsDimes() {
     }
   }
 
-  if (!charge) return <div className="page">Chargement…</div>
+  if (!charge) return <Chargement label="Chargement du rapport des dîmes…" />
 
   return (
     <div className="page rapport-dimes">

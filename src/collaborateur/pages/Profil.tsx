@@ -7,9 +7,10 @@ import type { Action, Module } from '../../lib/types'
 import type { ActionC, ModuleActionC, TypeActionC } from '../types'
 import FormMotDePasse from '../../components/FormMotDePasse'
 import ReglageSons from '../../components/ReglageSons'
+import CarteAssistance from '../../components/CarteAssistance'
 import '../collab-suite.css'
 
-const PAGE = 8
+const PAGE = 20
 const MODULES: { id: Module; label: string }[] = [
   { id: 'dimes', label: 'Dîmes' }, { id: 'offrandes', label: 'Offrandes' }, { id: 'dons', label: 'Dons' },
   { id: 'fideles', label: 'Fidèles' }, { id: 'rapports', label: 'Rapports' }, { id: 'depenses', label: 'Dépenses' },
@@ -60,45 +61,55 @@ export default function Profil() {
       <div className="cb-head"><div><h1>Mon profil</h1><p className="cb-sub">Vos informations, vos accès et l'historique de vos actions.</p></div></div>
 
       <div className="cb-card cb-profil">
-        <span className="cb-ini grand">{initiales(moi.prenom, moi.nom)}</span>
-        <div>
-          <h2>{moi.prenom} {moi.nom}</h2>
-          <span className="cb-tag">{moi.role}</span> <span className={moi.actif ? 'cb-tag vert' : 'cb-tag rouge'}>● {moi.actif ? 'Compte actif' : 'Compte désactivé'}</span>
-          <dl>
-            <dt>Nom</dt><dd>{moi.nom}</dd>
-            <dt>Prénom</dt><dd>{moi.prenom}</dd>
-            <dt>Rôle</dt><dd>{moi.role}</dd>
-            <dt>Email</dt><dd>{moi.email}</dd>
-            <dt>Téléphone</dt><dd>{moi.telephone}</dd>
-            <dt>Collaborateur depuis</dt><dd>{depuis}</dd>
-          </dl>
-          <p className="cb-info">Ces informations et vos permissions sont gérées par le pasteur. Pour toute correction, adressez-vous à lui.</p>
+        <div className="cb-profil-top">
+          <span className="cb-ini grand">{initiales(moi.prenom, moi.nom)}</span>
+          <div className="cb-profil-identite">
+            <h2>{moi.prenom} {moi.nom}</h2>
+            <div className="cb-profil-badges">
+              <span className="cb-tag">{moi.role}</span>
+              <span className={moi.actif ? 'cb-tag vert' : 'cb-tag rouge'}>● {moi.actif ? 'Compte actif' : 'Compte désactivé'}</span>
+            </div>
+          </div>
+        </div>
+        <div className="cb-profil-grid">
+          <div className="cb-profil-item"><span>Nom</span><b>{moi.nom}</b></div>
+          <div className="cb-profil-item"><span>Prénom</span><b>{moi.prenom}</b></div>
+          <div className="cb-profil-item"><span>Rôle</span><b>{moi.role}</b></div>
+          <div className="cb-profil-item"><span>Email</span><b title={moi.email}>{moi.email}</b></div>
+          <div className="cb-profil-item"><span>Téléphone</span><b>{moi.telephone || '—'}</b></div>
+          <div className="cb-profil-item"><span>Collaborateur depuis</span><b>{depuis}</b></div>
+        </div>
+        <p className="cb-info cb-profil-note">Ces informations et vos permissions sont gérées par le pasteur. Pour toute correction, adressez-vous à lui.</p>
+      </div>
+
+      <div className="cb-profil-duo">
+        <div className="cb-card">
+          <h2>Mes permissions</h2>
+          <p className="cb-sub">Actions accordées par le pasteur, module par module.</p>
+          <div className="cb-perms">
+            {MODULES.map((m) => {
+              const ok = ACTIONS.filter((a) => moi.perms[m.id]?.[a.id])
+              return (
+                <div key={m.id} className="cb-perm"><b>{m.label}</b>
+                  {ok.length ? ok.map((a) => <span key={a.id} className="cb-tag">{a.label}</span>) : <span className="cb-tag gris">Aucun accès</span>}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="cb-card">
+          <h2>Changer mon mot de passe</h2>
+          <p className="cb-sub">Choisissez un mot de passe que vous seul connaissez (8 caractères minimum). Vos autres appareils connectés seront déconnectés.</p>
+          {mdpOk && <p className="cb-ok row">Votre mot de passe a été modifié. <button type="button" aria-label="Fermer" onClick={() => setMdpOk(false)}>×</button></p>}
+          <FormMotDePasse theme="cb" texteBouton="Changer mon mot de passe" onSucces={() => setMdpOk(true)} />
         </div>
       </div>
 
-      <div className="cb-card">
-        <h2>Mes permissions</h2>
-        <p className="cb-sub">Actions accordées par le pasteur, module par module.</p>
-        <div className="cb-perms">
-          {MODULES.map((m) => {
-            const ok = ACTIONS.filter((a) => moi.perms[m.id]?.[a.id])
-            return (
-              <div key={m.id} className="cb-perm"><b>{m.label}</b>
-                {ok.length ? ok.map((a) => <span key={a.id} className="cb-tag">{a.label}</span>) : <span className="cb-tag gris">Aucun accès</span>}
-              </div>
-            )
-          })}
-        </div>
+      <div className="cb-profil-duo">
+        <div className="cb-card"><ReglageSons /></div>
+        <CarteAssistance theme="cb" />
       </div>
-
-      <div className="cb-card">
-        <h2>Changer mon mot de passe</h2>
-        <p className="cb-sub">Choisissez un mot de passe que vous seul connaissez (8 caractères minimum). Vos autres appareils connectés seront déconnectés.</p>
-        {mdpOk && <p className="cb-ok row">Votre mot de passe a été modifié. <button type="button" aria-label="Fermer" onClick={() => setMdpOk(false)}>×</button></p>}
-        <FormMotDePasse theme="cb" texteBouton="Changer mon mot de passe" onSucces={() => setMdpOk(true)} />
-      </div>
-
-      <div className="cb-card"><ReglageSons /></div>
 
       <div className="cb-stats">
         <div className="cb-card"><small>Actions enregistrées</small><b>{actions.length}</b><small>Depuis l'ouverture du compte</small></div>
@@ -108,14 +119,14 @@ export default function Profil() {
       </div>
 
       <div className="cb-card">
-        <div className="cb-row"><div><h2>Historique de mes actions</h2><p className="cb-sub">Chaque opération est tracée : qui, quoi, quand, ancien et nouveau montant.</p></div>
+        <div className="cb-row cb-row-head"><div><h2>Historique de mes actions</h2><p className="cb-sub">Chaque opération est tracée : qui, quoi, quand, ancien et nouveau montant.</p></div>
           <button className="cb-btn clair" onClick={exporter} disabled={!liste.length}>Exporter CSV</button></div>
-        <div className="cb-tools">
+        <div className="cb-tools cb-tools-profil">
           <input placeholder="Rechercher (fidèle, n° de reçu…)" value={q} onChange={(e) => filtre(() => setQ(e.target.value))} aria-label="Recherche" />
           <select value={type} onChange={(e) => filtre(() => setType(e.target.value))} aria-label="Type d'action"><option value="">Toutes les actions</option>{TYPES.map((t) => <option key={t}>{t}</option>)}</select>
           <select value={module} onChange={(e) => filtre(() => setModule(e.target.value))} aria-label="Module"><option value="">Tous les modules</option>{MODS.map((m) => <option key={m}>{m}</option>)}</select>
-          <label className="cb-champ">Du<input type="date" value={du} onChange={(e) => filtre(() => setDu(e.target.value))} /></label>
-          <label className="cb-champ">Au<input type="date" value={au} onChange={(e) => filtre(() => setAu(e.target.value))} /></label>
+          <label className="cb-champ-inline">Du<input type="date" value={du} onChange={(e) => filtre(() => setDu(e.target.value))} /></label>
+          <label className="cb-champ-inline">Au<input type="date" value={au} onChange={(e) => filtre(() => setAu(e.target.value))} /></label>
         </div>
       </div>
 
@@ -128,7 +139,7 @@ export default function Profil() {
                 <td className="nw"><b>{dateCourte(a.date)}</b><small>{a.heure.slice(0, 5)}</small></td>
                 <td><span className={CLASSE[a.type]}>{a.type}</span></td>
                 <td>{a.module}</td>
-                <td>{a.description}{a.ref && <small>Réf. {a.ref}</small>}</td>
+                <td className="cb-desc">{a.description}{a.ref && <small>Réf. {a.ref}</small>}</td>
                 <td className="r nw">{a.ancien !== undefined && a.nouveau !== undefined
                   ? <><small>{num(a.ancien)} →</small><b>{num(a.nouveau)} FCFA</b></>
                   : a.montant ? <b>{num(a.montant)} FCFA</b> : '—'}</td>

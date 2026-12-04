@@ -6,6 +6,14 @@ import { notifier } from './dialogue'
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) || '/api'
 const CLE_JETON = 'eead.jeton'
+const CACHE_TTL_MS = 25_000
+const cacheGet = new Map<string, { exp: number; data: unknown }>()
+const requetesEnVol = new Map<string, Promise<unknown>>()
+
+export function viderCacheApi(): void {
+  cacheGet.clear()
+  requetesEnVol.clear()
+}
 
 /** Erreur renvoyée par l'API, avec un message en français prêt à afficher. */
 export class ApiError extends Error {
@@ -24,6 +32,7 @@ let jeton: string | null = lireJeton()
 export const getJeton = (): string | null => jeton
 export function setJeton(t: string | null): void {
   jeton = t
+  viderCacheApi()
   try { if (t) localStorage.setItem(CLE_JETON, t); else localStorage.removeItem(CLE_JETON) } catch { /* stockage indisponible */ }
 }
 
@@ -43,9 +52,12 @@ export async function api<T>(chemin: string, options: Options = {}): Promise<T> 
   const ecriture = (options.method ?? 'GET') !== 'GET'
   try {
     const r = await appel<T>(chemin, options)
-    if (ecriture && !SANS_MESSAGE.includes(chemin)) {
-      notifier(true, options.method === 'DELETE' ? 'Supprimé' : 'Enregistré')
-      if (!chemin.startsWith('/auth/')) setTimeout(() => window.dispatchEvent(new Event(EVT_DONNEES_MODIFIEES)), 0)
+    if (ecriture) {
+      viderCacheApi()
+      if (!SANS_MESSAGE.includes(chemin)) {
+        notifier(true, options.method === 'DELETE' ? 'Supprimé' : 'Enregistré')
+        if (!chemin.startsWith('/auth/')) setTimeout(() => window.dispatchEvent(new Event(EVT_DONNEES_MODIFIEES)), 0)
+      }
     }
     return r
   } catch (e) {
@@ -56,40 +68,58 @@ export async function api<T>(chemin: string, options: Options = {}): Promise<T> 
 
 async function appel<T>(chemin: string, { method = 'GET', body, query }: Options = {}): Promise<T> {
   const qs = query ? Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join('&') : ''
-  let rep: Response
-  try {
-    rep = await fetch(`${BASE}${chemin}${qs ? `?${qs}` : ''}`, {
-      method,
-      headers: {
-        Accept: 'application/json',
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-        ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}),
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    })
-  } catch {
-    throw new ApiError(0, 'Impossible de joindre le serveur. Vérifiez que le back-end est lancé (php artisan serve) et votre connexion.')
+  const url = `${BASE}${chemin}${qs ? `?${qs}` : ''}`
+  const cacheCle = method === 'GET' ? `${jeton ?? 'anon'}:${url}` : null
+
+  if (cacheCle) {
+    const entree = cacheGet.get(cacheCle)
+    if (entree && entree.exp > Date.now()) return entree.data as T
+    const enVol = requetesEnVol.get(cacheCle)
+    if (enVol) return enVol as Promise<T>
   }
 
-  const texte = await rep.text()
-  let json: unknown = null
-  try { json = texte ? JSON.parse(texte) : null } catch { /* réponse non JSON */ }
+  const executer = async (): Promise<T> => {
+    let rep: Response
+    try {
+      rep = await fetch(url, {
+        method,
+        headers: {
+          Accept: 'application/json',
+          ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+          ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}),
+        },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      })
+    } catch {
+      throw new ApiError(0, 'Impossible de joindre le serveur. Vérifiez que le back-end est lancé (php artisan serve) et votre connexion.')
+    }
 
-  if (!rep.ok) {
-    // Réponse vide en 500/502/504 : c'est le proxy de Vite qui n'arrive pas à joindre Laravel
-    if (json === null && rep.status >= 500) {
-      throw new ApiError(rep.status, "Le back-end ne répond pas. Lancez lancer.bat dans D:\\eeadfinance\\EEAD (ou « php artisan serve ») et laissez la fenêtre ouverte.")
+    const texte = await rep.text()
+    let json: unknown = null
+    try { json = texte ? JSON.parse(texte) : null } catch { /* réponse non JSON */ }
+
+    if (!rep.ok) {
+      // Réponse vide en 500/502/504 : c'est le proxy de Vite qui n'arrive pas à joindre Laravel
+      if (json === null && rep.status >= 500) {
+        throw new ApiError(rep.status, "Le back-end ne répond pas. Lancez lancer.bat dans D:\\eeadfinance\\EEAD (ou « php artisan serve ») et laissez la fenêtre ouverte.")
+      }
+      const j = (json ?? {}) as { message?: string; errors?: Record<string, string[]> }
+      if (rep.status === 401 && jeton) {
+        setJeton(null)
+        window.dispatchEvent(new Event(EVT_SESSION_EXPIREE))
+      }
+      const premiere = j.errors ? Object.values(j.errors)[0]?.[0] : undefined
+      const message = premiere ?? j.message ?? (rep.status === 403 ? "Vous n'avez pas accès à cette fonction." : `Erreur du serveur (${rep.status}).`)
+      throw new ApiError(rep.status, message === 'Unauthenticated.' ? 'Votre session a expiré. Reconnectez-vous.' : message, j.errors ?? {})
     }
-    const j = (json ?? {}) as { message?: string; errors?: Record<string, string[]> }
-    if (rep.status === 401 && jeton) {
-      setJeton(null)
-      window.dispatchEvent(new Event(EVT_SESSION_EXPIREE))
-    }
-    const premiere = j.errors ? Object.values(j.errors)[0]?.[0] : undefined
-    const message = premiere ?? j.message ?? (rep.status === 403 ? "Vous n'avez pas accès à cette fonction." : `Erreur du serveur (${rep.status}).`)
-    throw new ApiError(rep.status, message === 'Unauthenticated.' ? 'Votre session a expiré. Reconnectez-vous.' : message, j.errors ?? {})
+    if (cacheCle) cacheGet.set(cacheCle, { exp: Date.now() + CACHE_TTL_MS, data: json })
+    return json as T
   }
-  return json as T
+
+  if (!cacheCle) return executer()
+  const promesse = executer().finally(() => { requetesEnVol.delete(cacheCle) })
+  requetesEnVol.set(cacheCle, promesse)
+  return promesse
 }
 
 /** Télécharge un fichier renvoyé par l'API (ex. sauvegarde .zip) et l'enregistre sur l'appareil. */

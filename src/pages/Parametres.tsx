@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { changePassword, getDerniereSauvegarde, getParametres, sauvegarderMaintenant, saveParametres } from '../lib/api'
 import type { InfoSauvegarde } from '../lib/api'
+import { notifier } from '../lib/dialogue'
 import type { Parametres as P } from '../lib/types'
 import PlagesHoraires from '../components/PlagesHoraires'
 import ReglageSons from '../components/ReglageSons'
 import TestEmail from '../components/TestEmail'
+import CarteAssistance from '../components/CarteAssistance'
+import Chargement from '../components/Chargement'
 
 const SECTIONS = [
   { id: 'eglise', label: "Informations de l'Église" },
@@ -19,7 +22,7 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
   return <button type="button" role="switch" aria-checked={on} aria-label={label} className="sw" onClick={() => onChange(!on)} />
 }
 function Champ({ label, value, onChange, type = 'text' }: { label: string; value: string; onChange: (v: string) => void; type?: string }) {
-  return <label className="champ">{label}<input type={type} value={value} onChange={(e) => onChange(e.target.value)} /></label>
+  return <label className="champ">{label}<input type={type} value={value ?? ''} onChange={(e) => onChange(e.target.value)} /></label>
 }
 function Bloc({ id, titre, sous, children }: { id: string; titre: string; sous: string; children: ReactNode }) {
   return <section id={id} className="card bloc"><h2>{titre}</h2><p className="sub">{sous}</p><hr />{children}</section>
@@ -81,7 +84,8 @@ export default function Parametres() {
   const [saved, setSaved] = useState<P | null>(null)
   const [p, setP] = useState<P | null>(null)
   const [actif, setActif] = useState('eglise')
-  const [msg, setMsg] = useState('')
+  const [etatMsg, setEtatMsg] = useState<{ ok: boolean; texte: string } | null>(null)
+  const [enregistrement, setEnregistrement] = useState(false)
   const [modalMdp, setModalMdp] = useState(false)
   const [sauvegarde, setSauvegarde] = useState<InfoSauvegarde>({ date: null, par: null })
   const [enCours, setEnCours] = useState(false)
@@ -89,22 +93,45 @@ export default function Parametres() {
 
   useEffect(() => { void getParametres().then((x) => { setSaved(x); setP(structuredClone(x)) }) }, [])
   useEffect(() => { void getDerniereSauvegarde().then(setSauvegarde) }, [])
-  if (!p || !saved) return <div className="page">Chargement…</div>
+  if (!p || !saved) return <Chargement label="Chargement des paramètres…" />
+  const modifie = JSON.stringify(p) !== JSON.stringify(saved)
 
   const maj = <K extends 'eglise' | 'pasteur' | 'notifications'>(k: K, champ: keyof P[K], v: string | boolean) =>
     setP({ ...p, [k]: { ...p[k], [champ]: v } })
   const aller = (id: string) => { setActif(id); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }) }
   const enregistrer = async () => {
-    setMsg('')
-    if (!p.pasteur.nom.trim() || !p.pasteur.prenom.trim()) return setMsg('Le nom et le prénom du pasteur sont obligatoires.')
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.pasteur.email.trim())) return setMsg("L'email de connexion du pasteur n'est pas valide.")
+    setEtatMsg(null)
+    const signaleErreur = (texte: string) => {
+      setEtatMsg({ ok: false, texte })
+      notifier(false, texte)
+    }
+    if (!p.eglise.nom.trim()) return signaleErreur("Le nom de l'assemblée est obligatoire.")
+    if (p.eglise.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.eglise.email.trim())) {
+      return signaleErreur("L'adresse email officielle de l'église n'est pas valide.")
+    }
+    if (!p.pasteur.nom.trim() || !p.pasteur.prenom.trim()) return signaleErreur('Le nom et le prénom du pasteur sont obligatoires.')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.pasteur.email.trim())) return signaleErreur("L'email de connexion du pasteur n'est pas valide.")
+
+    setEnregistrement(true)
     const r = await saveParametres(p, saved)
+    setEnregistrement(false)
     if (r.ok) {
-      setSaved(structuredClone(p))
-      setMsg(r.emailModifie ? `Paramètres enregistrés. Votre nouvel email de connexion est ${p.pasteur.email.trim().toLowerCase()}.` : 'Paramètres enregistrés.')
-    } else setMsg(r.erreur ?? "Les paramètres n'ont pas pu être enregistrés. Réessayez.")
+      const etatEnregistre = r.parametres ?? structuredClone(p)
+      setSaved(structuredClone(etatEnregistre))
+      setP(structuredClone(etatEnregistre))
+      setEtatMsg({
+        ok: true,
+        texte: r.emailModifie ? `Paramètres enregistrés. Votre nouvel email de connexion est ${etatEnregistre.pasteur.email}.` : 'Paramètres enregistrés.',
+      })
+    } else {
+      setEtatMsg({ ok: false, texte: r.erreur ?? "Les paramètres n'ont pas pu être enregistrés. Réessayez." })
+    }
   }
-  const annuler = () => { setP(structuredClone(saved)); setMsg('') }
+  const annuler = () => {
+    setP(structuredClone(saved))
+    setEtatMsg(null)
+    notifier(true, 'Modifications annulées.')
+  }
 
   const sauvegarder = async () => {
     setEnCours(true); setMsgSauv('')
@@ -122,11 +149,19 @@ export default function Parametres() {
     <div className="page">
       <div className="hero">
         <div><h1>Paramètres de l'Application</h1><p>Configurez les paramètres généraux de l'église, la sécurité du compte pastoral et les préférences de notification.</p></div>
-        <div className="btns">
-          <button className="blanc" onClick={annuler}>Annuler les changements</button>
-          <button className="clair" onClick={() => void enregistrer()}>Enregistrer les modifications</button>
-        </div>
+        {modifie && (
+          <div className="btns">
+            <button type="button" className="blanc" disabled={enregistrement} onClick={annuler}>Annuler les changements</button>
+            <button type="button" className="clair" disabled={enregistrement} onClick={() => void enregistrer()}>{enregistrement ? 'Enregistrement…' : 'Enregistrer les modifications'}</button>
+          </div>
+        )}
       </div>
+
+      {etatMsg && (
+        <p className={etatMsg.ok ? 'ok' : 'err'} role={etatMsg.ok ? 'status' : 'alert'} style={{ marginBottom: 14 }}>
+          {etatMsg.texte}
+        </p>
+      )}
 
       <div className="set">
         <aside>
@@ -137,7 +172,7 @@ export default function Parametres() {
           <div className="set-annexes">
             <ReglageSons className="card" />
             <TestEmail />
-            <div className="card aide"><b>Besoin d'assistance ?</b><p>Consultez le manuel du trésorier ou contactez le support technique pour toute modification majeure de structure.</p></div>
+            <CarteAssistance theme="admin" />
           </div>
         </aside>
 
@@ -198,11 +233,17 @@ export default function Parametres() {
             </div>
           </Bloc>
 
-          <div className="fin">
-            {msg && <span className="ok" role="status">{msg}</span>}
-            <button className="ghost" onClick={annuler}>Annuler</button>
-            <button className="btn" onClick={() => void enregistrer()}>Enregistrer tous les paramètres</button>
-          </div>
+          {(modifie || etatMsg) && (
+            <div className="fin">
+              {etatMsg && <span className={etatMsg.ok ? 'ok' : 'err'} role={etatMsg.ok ? 'status' : 'alert'}>{etatMsg.texte}</span>}
+              {modifie && (
+                <>
+                  <button type="button" className="ghost" disabled={enregistrement} onClick={annuler}>Annuler</button>
+                  <button type="button" className="btn" disabled={enregistrement} onClick={() => void enregistrer()}>{enregistrement ? 'Enregistrement…' : 'Enregistrer tous les paramètres'}</button>
+                </>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

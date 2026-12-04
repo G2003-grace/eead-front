@@ -4,6 +4,7 @@ import { MODELES, PARAMETRES } from './demo'
 import { api, dateLocale, envoyerFichier, heureLocale, ouvrirFichier, telecharger, tout } from './http'
 import { nomAuteur } from './apiTypes'
 import type { BDepense, BDime, BFidele, BHistorique, BOffrande, BUser } from './apiTypes'
+import type { FideleImportPayload } from './importFideles'
 import type {
   Collaborateur, DashboardData, Depense, NouvelleDepense, DimesData, EntreeJournal, Fidele, JournalData, MajFidele, ModePaiement,
   NouveauCollaborateur, NouveauFidele, NouveauVersement, NouvelleOffrande, Offrande, OffrandesData, Parametres, Perms,
@@ -53,6 +54,31 @@ export async function updateFidele(id: string, maj: MajFidele): Promise<{ ok: bo
     const dimes = (await tout<BDime>('/dimes', { fidele_id: id })).filter((d) => !d.annulee)
     return { ok: true, fidele: versFidele(f, dimes) }
   } catch (e) { return { ok: false, erreur: erreur(e, 'La modification a échoué.') } }
+}
+
+export interface ResultatImportFideles {
+  importes: number
+  ignores: number
+  carnetsIgnores: string[]
+  fideles: Fidele[]
+}
+
+export async function importerFideles(fideles: FideleImportPayload[]): Promise<{ ok: boolean; resultat?: ResultatImportFideles; erreur?: string }> {
+  try {
+    const r = await api<{ importes: number; ignores: number; carnets_ignores: string[]; fideles: BFidele[] }>('/fideles/import', {
+      method: 'POST',
+      body: { fideles },
+    })
+    return {
+      ok: true,
+      resultat: {
+        importes: r.importes,
+        ignores: r.ignores,
+        carnetsIgnores: r.carnets_ignores ?? [],
+        fideles: (r.fideles ?? []).map((f) => versFidele(f)),
+      },
+    }
+  } catch (e) { return { ok: false, erreur: erreur(e, "L'importation a échoué.") } }
 }
 
 // ---------------------------------------------------------------- Collaborateurs
@@ -150,7 +176,7 @@ export async function getDashboard(): Promise<DashboardData> {
         : (o.seance ?? o.description ?? 'culte')
       return { id: o.id, nom: `Offrande — ${libelle}`, categorie: 'Offrande' as const, t: o.created_at, montant: Number(o.montant) }
     }),
-  ].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 6).map(({ t, ...x }) => ({ ...x, quand: quand(t) }))
+  ].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 10).map(({ t, ...x }) => ({ ...x, quand: quand(t) }))
 
   return {
     dimes: { total: totalAnnee(dimes), tendance: tend(dimes) },
@@ -167,26 +193,71 @@ export async function getDashboard(): Promise<DashboardData> {
 // ---------------------------------------------------------------- Paramètres (§5.8)
 interface BParametres { eglise: Parametres['eglise']; notifications: Parametres['notifications']; securite: { doubleFacteur: boolean } }
 
-export async function getParametres(): Promise<Parametres> {
-  const [x, me] = await Promise.all([api<BParametres>('/parametres'), api<BUser>('/auth/me')])
+function normaliserParametres(x: BParametres, me: Pick<BUser, 'nom' | 'prenom' | 'email' | 'telephone'>): Parametres {
+  const e = x.eglise ?? ({} as Partial<Parametres['eglise']>)
+  const n = x.notifications ?? ({} as Partial<Parametres['notifications']>)
   return {
     ...structuredClone(PARAMETRES),
-    eglise: { ...PARAMETRES.eglise, ...x.eglise },
-    notifications: { ...PARAMETRES.notifications, ...x.notifications },
-    pasteur: { nom: me.nom, prenom: me.prenom, email: me.email, telephone: me.telephone ?? '', doubleFacteur: !!x.securite?.doubleFacteur },
+    eglise: {
+      nom: e.nom ?? PARAMETRES.eglise.nom,
+      enregistrement: e.enregistrement ?? '',
+      adresse: e.adresse ?? '',
+      email: e.email ?? '',
+      telephone: e.telephone ?? '',
+    },
+    notifications: {
+      alerteDon: Boolean(n.alerteDon ?? PARAMETRES.notifications.alerteDon),
+      rapportHebdo: Boolean(n.rapportHebdo ?? PARAMETRES.notifications.rapportHebdo),
+    },
+    pasteur: {
+      nom: me.nom ?? '',
+      prenom: me.prenom ?? '',
+      email: me.email ?? '',
+      telephone: me.telephone ?? '',
+      doubleFacteur: Boolean(x.securite?.doubleFacteur),
+    },
   }
 }
 
+export async function getParametres(): Promise<Parametres> {
+  const [x, me] = await Promise.all([api<BParametres>('/parametres'), api<BUser>('/auth/me')])
+  return normaliserParametres(x, me)
+}
+
 /** Enregistre les paramètres de l'église et, s'ils ont changé, le nom / prénom / email de connexion du pasteur. */
-export async function saveParametres(p: Parametres, avant?: Parametres): Promise<{ ok: boolean; erreur?: string; emailModifie?: boolean }> {
+export async function saveParametres(p: Parametres, avant?: Parametres): Promise<{ ok: boolean; erreur?: string; emailModifie?: boolean; parametres?: Parametres }> {
   try {
-    await api('/parametres', { method: 'PUT', body: { eglise: p.eglise, notifications: p.notifications, securite: { doubleFacteur: p.pasteur.doubleFacteur } } })
+    const egliseNettoyee = {
+      nom: p.eglise.nom.trim(),
+      enregistrement: p.eglise.enregistrement.trim(),
+      adresse: p.eglise.adresse.trim(),
+      email: p.eglise.email.trim().toLowerCase(),
+      telephone: p.eglise.telephone.trim(),
+    }
+    const majParams = await api<BParametres>('/parametres', {
+      method: 'PUT',
+      body: { eglise: egliseNettoyee, notifications: p.notifications, securite: { doubleFacteur: p.pasteur.doubleFacteur } },
+    })
     const a = avant?.pasteur
     const champs = ['nom', 'prenom', 'email', 'telephone'] as const
-    if (!a || champs.some((k) => p.pasteur[k] !== a[k])) {
-      await api('/auth/profil', { method: 'PUT', body: { nom: p.pasteur.nom.trim(), prenom: p.pasteur.prenom.trim(), email: p.pasteur.email.trim().toLowerCase(), telephone: p.pasteur.telephone.trim() || null } })
+    const pasteurNettoye = {
+      nom: p.pasteur.nom.trim(),
+      prenom: p.pasteur.prenom.trim(),
+      email: p.pasteur.email.trim().toLowerCase(),
+      telephone: p.pasteur.telephone.trim(),
     }
-    return { ok: true, emailModifie: !!a && a.email.trim().toLowerCase() !== p.pasteur.email.trim().toLowerCase() }
+    let majProfil: Pick<BUser, 'nom' | 'prenom' | 'email' | 'telephone'> = pasteurNettoye
+    if (!a || champs.some((k) => p.pasteur[k] !== a[k])) {
+      majProfil = await api<BUser>('/auth/profil', {
+        method: 'PUT',
+        body: { ...pasteurNettoye, telephone: pasteurNettoye.telephone || null },
+      })
+    }
+    return {
+      ok: true,
+      emailModifie: !!a && a.email.trim().toLowerCase() !== pasteurNettoye.email,
+      parametres: normaliserParametres(majParams, majProfil),
+    }
   } catch (e) { return { ok: false, erreur: erreur(e, "Les paramètres n'ont pas pu être enregistrés.") } }
 }
 // ---------------------------------------------------------------- Sauvegarde (pasteur)
@@ -370,4 +441,64 @@ export async function getDepensesParMois(): Promise<{ cle: string; label: string
     const cle = iso(d).slice(0, 7)
     return { cle, label: MOIS_COURTS[d.getMonth()], total: toutes.filter((x) => x.date_depense.startsWith(cle)).reduce((s, x) => s + Number(x.montant), 0) }
   })
+}
+
+export interface ExportGlobalDashboard {
+  fideles: Fidele[]
+  dimes: {
+    date: string; carnet: string; fidele: string; departement: string
+    mode: string; culte: string; recu: string; auteur: string
+    annulee: boolean; motifAnnulation: string; montant: number
+  }[]
+  offrandes: Offrande[]
+  depenses: Depense[]
+  collaborateurs: Collaborateur[]
+  journal: EntreeJournal[]
+}
+
+/** Charge toutes les données globales de la plateforme pour l'export multi-onglets du tableau de bord. */
+export async function getExportGlobalDashboard(): Promise<ExportGlobalDashboard> {
+  const [fidelesRaw, dimesRaw, offrandesRaw, depensesRaw, usersRaw, histoRaw] = await Promise.all([
+    tout<BFidele>('/fideles').catch(() => [] as BFidele[]),
+    tout<BDime>('/dimes').catch(() => [] as BDime[]),
+    tout<BOffrande>('/offrandes').catch(() => [] as BOffrande[]),
+    toutesDepenses(),
+    tout<BUser>('/users').catch(() => [] as BUser[]),
+    tout<BHistorique>('/historiques').catch(() => [] as BHistorique[]),
+  ])
+
+  const fideleMap = new Map(fidelesRaw.map((f) => [f.id, f]))
+  const dimesValidesListe = dimesRaw.filter((d) => !d.annulee)
+
+  return {
+    fideles: fidelesRaw.map((f) => versFidele(f, dimesValidesListe)),
+    dimes: dimesRaw.map((d) => {
+      const f = d.fidele ?? fideleMap.get(d.fidele_id)
+      return {
+        date: d.date_collecte.slice(0, 10),
+        carnet: f?.numero_carnet ?? '',
+        fidele: f ? `${f.nom} ${f.prenom}` : 'Fidèle inconnu',
+        departement: f?.departement ?? '',
+        mode: d.mode_paiement,
+        culte: d.culte,
+        recu: d.numero_recu ?? '',
+        auteur: nomAuteur(d.enregistre_par),
+        annulee: d.annulee,
+        motifAnnulation: d.motif_annulation ?? '',
+        montant: Number(d.montant),
+      }
+    }),
+    offrandes: offrandesRaw.map(versOffrande),
+    depenses: depensesRaw.map(versDepense),
+    collaborateurs: usersRaw.map(versCollab),
+    journal: histoRaw.map((x) => ({
+      id: x.id,
+      date: `${dateLocale(x.created_at)} ${heureLocale(x.created_at).slice(0, 5)}`,
+      utilisateur: x.user ? `${x.user.prenom} ${x.user.nom}` : 'Système',
+      email: x.user?.email ?? '',
+      action: typeAction(x.action),
+      module: MODULES[(x.model_type ?? '').split('\\').pop() ?? ''] ?? 'Autre',
+      description: x.details?.description ?? x.action.replace(/_/g, ' '),
+    })),
+  }
 }

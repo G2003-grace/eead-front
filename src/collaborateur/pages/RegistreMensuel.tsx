@@ -1,21 +1,43 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { telechargerCsv } from '../../lib/export'
+import { notifier } from '../../lib/dialogue'
 import Pager from '../../components/Pager'
+import { addDime, can, modifierDime, modifierFideleChampC } from '../collabApi'
 import { avecHistorique, DEPOT, dimanchesDuMois, MOIS_COURTS, moisClos, moisCourant, nomMois, VISA } from '../registresApi'
 import { num } from '../util'
 import type { Dime, FideleC } from '../types'
 import { BadgeCheck } from 'lucide-react'
 
-interface Props { fideles: FideleC[]; dimes: Dime[]; clotures: string[]; onglets: ReactNode }
-const PAGE = 12
+type CelluleEdit =
+  | { kind: 'fidele'; fideleId: string; champ: 'carnet' | 'nom' | 'prenom'; valeur: string; orig: string }
+  | { kind: 'montant'; fideleId: string; date: string; valeur: string; orig: number }
+
+interface Props {
+  fideles: FideleC[]
+  dimes: Dime[]
+  clotures: string[]
+  recharger?: () => Promise<void>
+  mois?: string
+  onMoisChange?: (m: string) => void
+  onglets: ReactNode
+}
+const PAGE = 20
 const court = (iso: string): string => `${iso.slice(8, 10)} ${MOIS_COURTS[Number(iso.slice(5, 7)) - 1]}`
 const cellule = (n: number): string => (n ? num(n) : '—')
 
-export default function RegistreMensuel({ fideles, dimes, clotures, onglets }: Props) {
-  const [mois, setMois] = useState(moisCourant)
+export default function RegistreMensuel({ fideles, dimes, clotures, recharger, mois: moisProp, onMoisChange, onglets }: Props) {
+  const [moisInterne, setMoisInterne] = useState(moisCourant)
+  const mois = moisProp ?? moisInterne
+  const setMois = (m: string) => {
+    setMoisInterne(m)
+    onMoisChange?.(m)
+  }
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
+  const [edit, setEdit] = useState<CelluleEdit | null>(null)
+  const savingRef = useRef(false)
+  const ignoreBlurRef = useRef(false)
   const tous = useMemo(() => avecHistorique(fideles, dimes), [fideles, dimes])
   const dim = useMemo(() => dimanchesDuMois(mois), [mois])
 
@@ -37,8 +59,107 @@ export default function RegistreMensuel({ fideles, dimes, clotures, onglets }: P
   const regularite = lignes.length && dim.length ? (lignes.reduce((s, l) => s + l.v.filter(Boolean).length / dim.length, 0) / lignes.length) * 100 : 0
   const rapproche = moisClos(mois, clotures, dates)
   const pages = Math.max(1, Math.ceil(filtrees.length / PAGE))
-  const vue = filtrees.slice((page - 1) * PAGE, page * PAGE)
+  const pageCourante = Math.min(page, pages)
+  const vue = filtrees.slice((pageCourante - 1) * PAGE, pageCourante * PAGE)
   const annee = mois.slice(0, 4)
+
+  const demarrerEditFidele = (id: string, champ: 'carnet' | 'nom' | 'prenom', valeur: string) => {
+    if (!can('fideles', 'modifier')) {
+      notifier(false, "Vous n'avez pas la permission de modifier les fidèles.")
+      return
+    }
+    ignoreBlurRef.current = false
+    setEdit({ kind: 'fidele', fideleId: id, champ, valeur, orig: valeur })
+  }
+
+  const demarrerEditMontant = (id: string, date: string, montantActuel: number) => {
+    if (clotures.includes(date)) {
+      notifier(false, 'La caisse de cette séance est clôturée : seul le pasteur peut modifier cette dîme.')
+      return
+    }
+    if (montantActuel === 0 && !can('dimes', 'ajouter')) {
+      notifier(false, "Vous n'avez pas la permission d'ajouter une dîme.")
+      return
+    }
+    if (montantActuel > 0 && !can('dimes', 'modifier')) {
+      notifier(false, "Vous n'avez pas la permission de modifier une dîme.")
+      return
+    }
+    ignoreBlurRef.current = false
+    setEdit({ kind: 'montant', fideleId: id, date, valeur: montantActuel ? String(montantActuel) : '', orig: montantActuel })
+  }
+
+  const validerEdit = async () => {
+    if (ignoreBlurRef.current) {
+      ignoreBlurRef.current = false
+      return
+    }
+    if (savingRef.current || !edit) return
+    const courant = edit
+    setEdit(null)
+
+    if (courant.kind === 'fidele') {
+      const val = courant.valeur.trim()
+      if (!val || val === courant.orig) return
+      savingRef.current = true
+      try {
+        const r = await modifierFideleChampC(courant.fideleId, { [courant.champ]: val })
+        if (!r.ok) { notifier(false, r.erreur ?? 'La modification a échoué.'); return }
+        await recharger?.()
+        notifier(true, 'Fidèle mis à jour et journalisé.')
+      } finally {
+        savingRef.current = false
+      }
+      return
+    }
+
+    const brut = courant.valeur.trim()
+    if (!brut && courant.orig === 0) return
+    const n = Number(brut.replace(/\s+/g, ''))
+    if (n === courant.orig) return
+    if (!Number.isFinite(n) || n <= 0) {
+      notifier(false, 'Saisissez un montant supérieur à 0.')
+      return
+    }
+
+    if (courant.orig === 0) {
+      savingRef.current = true
+      try {
+        await addDime({ fideleId: courant.fideleId, date: courant.date, montant: n, mode: 'Espèces', culte: 'Dimanche culte' })
+        await recharger?.()
+        notifier(true, `Dîme de ${num(n)} FCFA enregistrée.`)
+      } catch (e) {
+        notifier(false, e instanceof Error ? e.message : "L'enregistrement a échoué.")
+      } finally {
+        savingRef.current = false
+      }
+      return
+    }
+
+    const existants = duMois.filter((d) => d.fideleId === courant.fideleId && d.date === courant.date)
+    const cible = existants[existants.length - 1]
+    if (!cible) {
+      notifier(false, 'Versement introuvable pour cette date.')
+      return
+    }
+    const autres = existants.slice(0, -1).reduce((s, d) => s + d.montant, 0)
+    const nouveauMontantCible = n - autres
+    if (nouveauMontantCible <= 0) {
+      notifier(false, 'Plusieurs versements existent pour ce jour : le total ne peut pas être inférieur aux autres saisies.')
+      return
+    }
+
+    savingRef.current = true
+    try {
+      await modifierDime(cible.id, nouveauMontantCible)
+      await recharger?.()
+      notifier(true, `Montant mis à jour : ${num(n)} FCFA.`)
+    } catch (e) {
+      notifier(false, e instanceof Error ? e.message : 'La modification a échoué.')
+    } finally {
+      savingRef.current = false
+    }
+  }
 
   return (
     <div className="cb-page">
@@ -69,17 +190,112 @@ export default function RegistreMensuel({ fideles, dimes, clotures, onglets }: P
 
       <div className="cb-card nopad">
         <div className="cb-scroll"><table className="cb-registre">
-          <thead><tr><th>N° carnet</th><th>Nom</th><th>Prénom</th>{dim.map((d) => <th key={d} className="r">Dim. {court(d)}</th>)}<th className="r cb-th-total">Total mois (FCFA)</th></tr></thead>
+          <thead><tr><th className="dimes-sticky">N° carnet</th><th>Nom</th><th>Prénom</th>{dim.map((d) => <th key={d} className="r">Dim. {court(d)}</th>)}<th className="r cb-th-total">Total mois (FCFA)</th></tr></thead>
           <tbody>
-            {vue.map((l) => (
-              <tr key={l.f.id}><td className="mono bleu">{l.f.carnet}</td><td><b>{l.f.nom.toUpperCase()}</b></td><td>{l.f.prenom}</td>
-                {l.v.map((x, i) => <td key={i} className="r mono">{cellule(x)}</td>)}<td className="r mono bleu cb-col-total"><b>{num(l.total)}</b></td></tr>
-            ))}
+            {vue.map((l) => {
+              const editCarnet = edit?.kind === 'fidele' && edit.fideleId === l.f.id && edit.champ === 'carnet'
+              const editNom = edit?.kind === 'fidele' && edit.fideleId === l.f.id && edit.champ === 'nom'
+              const editPrenom = edit?.kind === 'fidele' && edit.fideleId === l.f.id && edit.champ === 'prenom'
+              return (
+                <tr key={l.f.id}>
+                  <td
+                    className="mono bleu dimes-sticky dimes-edit-cell"
+                    onDoubleClick={() => demarrerEditFidele(l.f.id, 'carnet', l.f.carnet)}
+                    title="Double-cliquez pour modifier le matricule"
+                  >
+                    <span className={editCarnet ? 'dimes-cell-val cache' : 'dimes-cell-val'}>{l.f.carnet}</span>
+                    {editCarnet && (
+                      <input
+                        className="dimes-inline-input"
+                        autoFocus
+                        value={edit.valeur}
+                        onChange={(e) => setEdit({ ...edit, valeur: e.target.value })}
+                        onBlur={() => void validerEdit()}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() }
+                          else if (e.key === 'Escape') { ignoreBlurRef.current = true; setEdit(null) }
+                        }}
+                      />
+                    )}
+                  </td>
+                  <td
+                    className="dimes-edit-cell"
+                    onDoubleClick={() => demarrerEditFidele(l.f.id, 'nom', l.f.nom)}
+                    title="Double-cliquez pour modifier le nom"
+                  >
+                    <span className={editNom ? 'dimes-cell-val cache' : 'dimes-cell-val'}><b>{l.f.nom.toUpperCase()}</b></span>
+                    {editNom && (
+                      <input
+                        className="dimes-inline-input"
+                        autoFocus
+                        value={edit.valeur}
+                        onChange={(e) => setEdit({ ...edit, valeur: e.target.value })}
+                        onBlur={() => void validerEdit()}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() }
+                          else if (e.key === 'Escape') { ignoreBlurRef.current = true; setEdit(null) }
+                        }}
+                      />
+                    )}
+                  </td>
+                  <td
+                    className="dimes-edit-cell"
+                    onDoubleClick={() => demarrerEditFidele(l.f.id, 'prenom', l.f.prenom)}
+                    title="Double-cliquez pour modifier le prénom"
+                  >
+                    <span className={editPrenom ? 'dimes-cell-val cache' : 'dimes-cell-val'}>{l.f.prenom}</span>
+                    {editPrenom && (
+                      <input
+                        className="dimes-inline-input"
+                        autoFocus
+                        value={edit.valeur}
+                        onChange={(e) => setEdit({ ...edit, valeur: e.target.value })}
+                        onBlur={() => void validerEdit()}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() }
+                          else if (e.key === 'Escape') { ignoreBlurRef.current = true; setEdit(null) }
+                        }}
+                      />
+                    )}
+                  </td>
+                  {l.v.map((x, i) => {
+                    const colDate = dim[i]
+                    const enEdition = edit?.kind === 'montant' && edit.fideleId === l.f.id && edit.date === colDate
+                    return (
+                      <td
+                        key={colDate}
+                        className="r mono dimes-edit-cell"
+                        onDoubleClick={() => demarrerEditMontant(l.f.id, colDate, x)}
+                        title={clotures.includes(colDate) ? 'Séance clôturée' : 'Double-cliquez pour modifier le montant'}
+                      >
+                        <span className={enEdition ? 'dimes-cell-val cache' : 'dimes-cell-val'}>{cellule(x)}</span>
+                        {enEdition && (
+                          <input
+                            type="number"
+                            min={1}
+                            className="dimes-inline-input num"
+                            autoFocus
+                            value={edit.valeur}
+                            onChange={(e) => setEdit({ ...edit, valeur: e.target.value })}
+                            onBlur={() => void validerEdit()}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() }
+                              else if (e.key === 'Escape') { ignoreBlurRef.current = true; setEdit(null) }
+                            }}
+                          />
+                        )}
+                      </td>
+                    )
+                  })}
+                  <td className="r mono bleu cb-col-total"><b>{num(l.total)}</b></td>
+                </tr>
+              )
+            })}
             {!vue.length && <tr><td colSpan={dim.length + 4} className="cb-vide">Aucun fidèle ne correspond à cette recherche.</td></tr>}
           </tbody>
-          <tfoot><tr><td colSpan={3}>Σ TOTAL CONSOLIDÉ PAR DATE</td>{totauxDates.map((t, i) => <td key={i} className="r mono">{num(t)}</td>)}<td className="r mono cb-grand">{num(totalGeneral)}</td></tr></tfoot>
+          <tfoot><tr><td colSpan={3} className="dimes-sticky">Σ TOTAL CONSOLIDÉ PAR DATE</td>{totauxDates.map((t, i) => <td key={i} className="r mono">{num(t)}</td>)}<td className="r mono cb-grand">{num(totalGeneral)}</td></tr></tfoot>
         </table></div>
-        <Pager page={page} pages={pages} onPage={setPage} texte={`Affichage de ${filtrees.length ? (page - 1) * PAGE + 1 : 0} à ${Math.min(page * PAGE, filtrees.length)} sur ${filtrees.length} fidèles inscrits`} />
+        <Pager page={pageCourante} pages={pages} onPage={setPage} texte={`Affichage de ${filtrees.length ? (pageCourante - 1) * PAGE + 1 : 0} à ${Math.min(pageCourante * PAGE, filtrees.length)} sur ${filtrees.length} fidèles inscrits • Double-cliquez sur une cellule pour éditer`} />
       </div>
 
       <div className="cb-trois">

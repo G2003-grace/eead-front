@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ComponentType } from 'react'
+import { tout } from './lib/http'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from './lib/auth'
 import type { Module } from './lib/types'
@@ -45,6 +46,12 @@ export default function App() {
   const [page, setPage] = useState('tableau')
   const [menuOuvert, setMenuOuvert] = useState(false)
 
+  useEffect(() => {
+    if (!profil) return
+    void tout('/fideles').catch(() => undefined)
+    void tout('/offrandes').catch(() => undefined)
+  }, [profil])
+
   if (!profil) return null // la connexion se fait dans Racine
 
   const items = NAV.filter((n) => (n.adminOnly ? isPasteur : n.modules ? n.modules.some((m) => can(m, 'voir')) : true))
@@ -81,7 +88,9 @@ export default function App() {
           </div>
           <button className="ghost avec-icone deconnexion-btn" onClick={signOut}><LogOut size={16} aria-hidden="true" /><span>Se déconnecter</span></button>
         </header>
-        {Page ? <Page /> : <ARealiser titre={current.label} />}
+        {current.id === 'tableau'
+          ? <Dashboard onVoirJournal={isPasteur ? () => setPage('journal') : undefined} />
+          : Page ? <Page /> : <ARealiser titre={current.label} />}
       </div>
     </div>
   )

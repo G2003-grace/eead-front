@@ -33,11 +33,17 @@
 @media(max-width:640px){
   .cb-trois,.cb-trois.deux{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
   .cb-annuel-cartes{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+  .cb-annuel-cartes .cb-bleu{grid-column:1 / -1}
   .cb-trois .cb-card,.cb-annuel-cartes .cb-card{padding:12px 10px;min-width:0;overflow:hidden}
   .cb-trois b,.cb-annuel-cartes b{font-size:clamp(15px,4vw,20px)!important}
   .cb-grand-chiffre{font-size:clamp(18px,4.5vw,24px)!important}
   .cb-cumul{align-items:flex-start}
   .cb-profil dl{grid-template-columns:1fr;gap:4px}
+  .cb-tools-profil>input,.cb-tools-profil>select{flex:0 0 auto!important;width:100%!important;min-width:0!important;height:auto!important}
+  .cb-tools-profil>.cb-champ-inline input{min-width:0!important;flex:1 1 0%!important;width:auto!important}
+  .cb-reg-tete>div:first-child{width:100%}
+  .cb-reg-tete input[type=month]{width:100%;max-width:100%}
+  .cb-annee{flex:1 1 auto;justify-content:space-between}
 }
 @media(max-width:480px){
   .cb-trois,.cb-trois.deux{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
@@ -45,13 +51,34 @@
 }
 @media print{.cb-tabs,.cb-tools,.pager{display:none}}
 /* Mon profil */
-.cb-profil{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.cb-profil>div:nth-child(2){flex:1;min-width:240px}
-.cb-profil dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 20px;margin:14px 0;padding:0;background:none}.cb-profil dt{color:var(--m)}.cb-profil dd{margin:0;font-weight:600;text-align:left}
+.cb-profil{display:flex;flex-direction:column;align-items:stretch;gap:16px}
+.cb-profil-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.cb-profil-identite h2{margin:0 0 6px}
+.cb-profil-badges{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cb-profil-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cb-profil-item{background:#f8fafc;border:1px solid var(--ligne);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.cb-profil-item span{font-size:12px;color:var(--m)}
+.cb-profil-item b{font-size:14px;color:var(--t);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb-profil-note{margin:0}
+.cb-profil-duo{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:stretch;margin-bottom:16px}
+.cb-profil-duo>.cb-card{margin-bottom:0;display:flex;flex-direction:column}
 .cb td.nw{white-space:nowrap}
+.cb td.cb-desc{white-space:normal;min-width:220px;line-height:1.45}
 .cb-tag.vert{background:#e4f6ec;color:#0a7a45}.cb-tag.gris{background:#eceff6;color:var(--m)}.cb-tag.orange{background:#fff1dc;color:#9a5b00}
-.cb-perms{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:12px}
+.cb-perms{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px;margin-top:12px}
 .cb-perm{border:1px solid var(--ligne);border-radius:10px;padding:12px}.cb-perm b{display:block;margin-bottom:8px}.cb-perm .cb-tag{margin:0 6px 6px 0}
 .cb-tools .cb-champ{margin:0}
+.cb-tools-profil>input{flex:1 1 190px;min-width:160px}
+.cb-tools-profil>select{flex:0 1 155px;min-width:130px}
+.cb-tools-profil>.cb-champ-inline input{min-width:130px}
+.cb-row-head{margin-bottom:14px}
+@media(max-width:900px){
+  .cb-profil-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cb-profil-duo{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+  .cb-profil-grid{grid-template-columns:1fr}
+}
 .cb-moi{display:flex;align-items:center;gap:12px;background:none;border:0;cursor:pointer;padding:4px 6px;border-radius:10px;font:inherit;color:inherit}.cb-moi:hover{background:#f4f6fc}
 .cb-bandeau{background:#fde0e0;padding:10px 28px;margin:0;font-size:14px}
 /* Actions non autorisées (même interface pour tous les collaborateurs) */
@@ -62,5 +89,14 @@
 .cb-cadenas{font-size:26px;line-height:1}
 
 /* Formulaire « Changer mon mot de passe » */
-.cb-mdp{max-width:420px;display:flex;flex-direction:column}
+.cb-mdp{max-width:100%;width:100%;display:flex;flex-direction:column;margin-top:8px}
 .cb-mdp .cb-ok{margin-bottom:12px}
+
+.cb-registre .dimes-sticky{position:sticky;left:0;z-index:2;min-width:84px;box-shadow:2px 0 6px rgba(16,24,40,.06)}
+.cb-registre thead th.dimes-sticky{background:#f8fafc;z-index:3}
+.cb-registre tbody td.dimes-sticky{background:#fff}
+.cb-registre tbody tr:hover td.dimes-sticky{background:#f8fafc}
+.cb-registre tfoot td.dimes-sticky{background:#f4f6fc;z-index:3}
+.cb-registre th.r,.cb-registre td.r{min-width:96px}
+
+.cb-aide p{color:var(--m);font-size:13px;margin:6px 0 0;line-height:1.5}

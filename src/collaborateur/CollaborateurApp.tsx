@@ -14,6 +14,7 @@ import OffrandesC from './pages/OffrandesC'
 import Profil from './pages/Profil'
 import { initiales } from './util'
 import EnteteImpression from '../components/EnteteImpression'
+import Chargement from '../components/Chargement'
 import { Gift, HandCoins, LayoutDashboard, LogOut, Menu, User, Users, Wallet, X } from 'lucide-react'
 
 type Page = 'dashboard' | 'fideles' | 'dimes' | 'offrandes' | 'depenses' | 'profil'
@@ -37,7 +38,7 @@ export default function CollaborateurApp({ onDeconnexion }: { onDeconnexion: () 
   const aller = (p: Page) => { setPage(p); setFiche(null); setMenuOuvert(false) }
 
   let contenu
-  if (donnees.chargement) contenu = <div className="cb-page"><p className="cb-sub">Chargement des données…</p></div>
+  if (donnees.chargement) contenu = <div className="cb-page"><Chargement label="Chargement de votre espace…" /></div>
   else if (page === 'dashboard') contenu = <TableauDeBord {...donnees} aller={aller} />
   else if (page === 'fideles' && fiche !== null) contenu = <FicheFidele id={fiche} {...donnees} retour={() => setFiche(null)} />
   else if (page === 'fideles') contenu = <ListeFideles {...donnees} ouvrirFiche={setFiche} />

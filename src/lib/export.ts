@@ -1,3 +1,4 @@
+import type { Worksheet } from 'exceljs'
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 
@@ -8,16 +9,220 @@ const sansFormule = (c: string | number): string => {
   return typeof c === 'string' && /^[=+\-@\t\r]/.test(t) ? `'${t}` : t
 }
 
-// Télécharge un tableau en CSV (séparateur « ; », ouvert directement par Excel)
-export function telechargerCsv(nom: string, lignes: (string | number)[][]): void {
-  const csv = '\uFEFF' + lignes.map((l) => l.map((c) => `"${sansFormule(c).replace(/"/g, '""')}"`).join(';')).join('\n')
+function declencherTelechargement(blob: Blob, nom: string): void {
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  a.href = URL.createObjectURL(blob)
   a.download = nom
   document.body.appendChild(a)
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+}
+
+function telechargerCsvBrut(nom: string, lignes: (string | number)[][]): void {
+  const csv = '\uFEFF' + lignes.map((l) => l.map((c) => `"${sansFormule(c).replace(/"/g, '""')}"`).join(';')).join('\n')
+  declencherTelechargement(new Blob([csv], { type: 'text/csv;charset=utf-8' }), nom)
+}
+
+const estVide = (r: (string | number)[]): boolean => r.length === 0 || r.every((c) => String(c).trim() === '')
+const estTotal = (r: (string | number)[]): boolean =>
+  !estVide(r) && r.some((c, idx) => idx < 5 && /^\s*(TOTAL|Σ\s*TOTAL)/i.test(String(c)))
+
+function remplirFeuilleExcel(ws: Worksheet, lignes: (string | number)[][]): void {
+  const maxCols = Math.max(1, ...lignes.map((l) => l.length))
+  ws.pageSetup = {
+    paperSize: 9,
+    orientation: maxCols > 6 ? 'landscape' : 'portrait',
+    fitToPage: true,
+    fitToWidth: 1,
+    fitToHeight: 0,
+  }
+
+  // Détecte le rôle de chaque ligne
+  const types: ('vide' | 'titre' | 'meta' | 'entete' | 'total' | 'donnee')[] = lignes.map((r, i) => {
+    if (estVide(r)) return 'vide'
+    if (estTotal(r)) return 'total'
+    if (r.length === 1) return i === 0 ? 'titre' : 'meta'
+    if (r.length <= 3 && i <= 3 && maxCols >= 4) return i === 0 ? 'titre' : 'meta'
+    const precVide = i === 0 || estVide(lignes[i - 1])
+    const precMeta = i > 0 && (lignes[i - 1].length === 1 || (lignes[i - 1].length <= 3 && i - 1 <= 3 && maxCols >= 4))
+    if ((precVide || precMeta) && r.length >= 2) return 'entete'
+    return 'donnee'
+  })
+
+  // Repère les colonnes numériques pour aligner leur en-tête et leurs valeurs à droite
+  const colNumerique = Array.from({ length: maxCols }, (_, c) =>
+    lignes.some((r, i) => types[i] === 'donnee' && typeof r[c] === 'number'),
+  )
+
+  // Calcule la largeur optimale de chaque colonne sans être faussée par les titres ou labels TOTAL fusionnés
+  const largeurs = Array.from({ length: maxCols }, () => 10)
+  lignes.forEach((r, i) => {
+    if (types[i] === 'vide' || types[i] === 'titre' || types[i] === 'meta') return
+    const estTotalFusionne = types[i] === 'total' && r.length > 2 && String(r[1] ?? '') === ''
+    r.forEach((val, c) => {
+      if (estTotalFusionne && c === 0) return
+      const txt = typeof val === 'number'
+        ? new Intl.NumberFormat('fr-FR').format(val)
+        : String(val ?? '')
+      const len = txt.split('\n').reduce((m, line) => Math.max(m, line.length), 0)
+      largeurs[c] = Math.max(largeurs[c], len + (types[i] === 'entete' ? 4 : 3))
+    })
+  })
+  largeurs.forEach((w, idx) => {
+    ws.getColumn(idx + 1).width = Math.min(Math.max(w, 10), 48)
+  })
+
+  const bordureFine = { style: 'thin' as const, color: { argb: 'FFD0D5DD' } }
+  const bordureTotal = { style: 'medium' as const, color: { argb: 'FF98A2B3' } }
+  let compteurDonnees = 0
+
+  lignes.forEach((r, i) => {
+    const t = types[i]
+    const row = ws.addRow(t === 'vide' ? [] : r)
+
+    if (t === 'vide') {
+      row.height = 10
+      compteurDonnees = 0
+      return
+    }
+
+    if (t === 'titre' || t === 'meta') {
+      compteurDonnees = 0
+      if (r.length === 1 && maxCols > 1) {
+        ws.mergeCells(row.number, 1, row.number, maxCols)
+      }
+      row.height = t === 'titre' ? 24 : 20
+      row.eachCell((cell) => {
+        cell.font = t === 'titre'
+          ? { name: 'Calibri', size: 13, bold: true, color: { argb: 'FF0B4A8F' } }
+          : { name: 'Calibri', size: 10, bold: r.length === 1 && i > 0, color: { argb: r.length === 1 && i > 0 ? 'FF1B2430' : 'FF475467' } }
+        cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true }
+        if (r.length === 1 && i > 2) {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF4FB' } }
+        }
+      })
+      return
+    }
+
+    if (t === 'entete') {
+      compteurDonnees = 0
+      row.height = 26
+      for (let c = 1; c <= r.length; c++) {
+        const cell = row.getCell(c)
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B4A8F' } }
+        cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } }
+        cell.alignment = { vertical: 'middle', horizontal: colNumerique[c - 1] ? 'right' : 'left', wrapText: true }
+        cell.border = { top: bordureFine, left: bordureFine, bottom: bordureFine, right: bordureFine }
+      }
+      return
+    }
+
+    if (t === 'total') {
+      compteurDonnees = 0
+      row.height = 22
+      const nbColsLigne = Math.max(r.length, maxCols)
+      for (let c = 1; c <= nbColsLigne; c++) {
+        if (c > r.length && r.length < maxCols) break
+        const cell = row.getCell(c)
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6E9EE' } }
+        cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FF101828' } }
+        cell.border = { top: bordureTotal, bottom: bordureTotal, left: bordureFine, right: bordureFine }
+        if (typeof r[c - 1] === 'number') {
+          cell.numFmt = '#,##0'
+          cell.alignment = { vertical: 'middle', horizontal: 'right' }
+        } else {
+          cell.alignment = { vertical: 'middle', horizontal: 'left' }
+        }
+      }
+      if (r.length > 2 && String(r[0] ?? '').trim() !== '' && String(r[1] ?? '') === '') {
+        let finFusion = 1
+        while (finFusion < r.length && String(r[finFusion] ?? '') === '') finFusion++
+        if (finFusion > 1) ws.mergeCells(row.number, 1, row.number, finFusion)
+      }
+      return
+    }
+
+    // Ligne de données
+    compteurDonnees++
+    const zebra = compteurDonnees % 2 === 0
+    let maxLignesTexte = 1
+    for (let c = 1; c <= r.length; c++) {
+      const val = r[c - 1]
+      const cell = row.getCell(c)
+      cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF1B2430' } }
+      cell.border = { top: bordureFine, bottom: bordureFine, left: bordureFine, right: bordureFine }
+      if (zebra) {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } }
+      }
+      if (typeof val === 'number') {
+        cell.numFmt = '#,##0'
+        cell.alignment = { vertical: 'middle', horizontal: 'right' }
+      } else {
+        const s = String(val ?? '')
+        const wCol = ws.getColumn(c).width ?? 20
+        if (s.length > wCol - 2) {
+          maxLignesTexte = Math.max(maxLignesTexte, Math.ceil(s.length / Math.max(12, wCol - 4)))
+        }
+        cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: s.length > 35 }
+      }
+    }
+    row.height = Math.max(20, Math.min(maxLignesTexte * 15 + 5, 72))
+  })
+}
+
+const nomOngletPropre = (nom: string): string =>
+  nom.replace(/[*?:\\/[\]]/g, '-').trim().slice(0, 31) || 'Données'
+
+export interface FeuilleExcel {
+  nom: string
+  lignes: (string | number)[][]
+}
+
+/** Génère un classeur Excel (.xlsx) contenant une ou plusieurs feuilles mises en forme. */
+export async function telechargerClasseurExcel(nomFichier: string, feuilles: FeuilleExcel[]): Promise<void> {
+  const nomXlsx = /\.xlsx$/i.test(nomFichier) ? nomFichier : nomFichier.replace(/\.csv$/i, '') + '.xlsx'
+  const mod = await import('exceljs')
+  const WorkbookCtor = (mod as unknown as { Workbook?: typeof import('exceljs').Workbook; default?: { Workbook?: typeof import('exceljs').Workbook } }).Workbook
+    ?? (mod as unknown as { default?: { Workbook?: typeof import('exceljs').Workbook } }).default?.Workbook
+  if (!WorkbookCtor) {
+    if (feuilles[0]) telechargerCsvBrut(nomFichier, feuilles[0].lignes)
+    return
+  }
+
+  const wb = new WorkbookCtor()
+  wb.creator = 'EEAD La Bénédiction'
+  wb.created = new Date()
+
+  const utilises = new Set<string>()
+  for (const f of feuilles) {
+    let base = nomOngletPropre(f.nom)
+    let candidat = base
+    let n = 2
+    while (utilises.has(candidat)) {
+      const suffixe = ` (${n++})`
+      candidat = base.slice(0, 31 - suffixe.length) + suffixe
+    }
+    utilises.add(candidat)
+    const ws = wb.addWorksheet(candidat, { views: [{ showGridLines: true }] })
+    remplirFeuilleExcel(ws, f.lignes)
+  }
+
+  const buffer = await wb.xlsx.writeBuffer()
+  declencherTelechargement(
+    new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+    nomXlsx,
+  )
+}
+
+/** Génère un véritable fichier Excel (.xlsx) à une feuille mis en forme. */
+export async function telechargerExcel(nom: string, lignes: (string | number)[][], feuille = 'Données'): Promise<void> {
+  await telechargerClasseurExcel(nom, [{ nom: feuille, lignes }])
+}
+
+// Exporte un tableau au format Excel (.xlsx lisible et mis en forme), avec repli CSV si besoin
+export function telechargerCsv(nom: string, lignes: (string | number)[][]): void {
+  void telechargerExcel(nom, lignes).catch(() => telechargerCsvBrut(nom, lignes))
 }
 
 const proprePdf = (s: string | number): string =>
@@ -52,27 +257,28 @@ function chargerLogoPng(): Promise<string | null> {
   })
 }
 
-export interface PdfDimesParams {
+export interface PdfTableauParams {
   nomFichier: string
-  periode: string
-  departement: string
-  recherche?: string
-  colonnes: string[]
-  lignes: { carnet: string; nom: string; prenom: string; valeurs: number[]; total: number }[]
-  totaux: number[]
-  totalGeneral: number
+  titreDocument: string
+  resume: string[]
+  entetes: string[]
+  lignes: (string | number)[][]
+  pied?: (string | number)[]
+  colonnesDroite?: number[]
+  colonnesGras?: number[]
+  messageVide?: string
+  paysage?: boolean
 }
 
-/** Génère et télécharge directement un PDF de la liste des dîmes filtrée, avec en-tête officiel et zone de signatures. */
-export async function telechargerPdfDimes(p: PdfDimesParams): Promise<void> {
-  const paysage = p.colonnes.length > 6
+/** Génère et télécharge directement un PDF officiel pour tout tableau de données, avec en-tête et signatures. */
+export async function telechargerPdfTableau(p: PdfTableauParams): Promise<void> {
+  const paysage = p.paysage ?? p.entetes.length > 6
   const doc = new jsPDF({ orientation: paysage ? 'l' : 'p', unit: 'mm', format: 'a4' })
   const pageW = doc.internal.pageSize.getWidth()
   const pageH = doc.internal.pageSize.getHeight()
   const marge = 12
   const logo = await chargerLogoPng()
 
-  // En-tête officiel
   const xTexte = logo ? marge + 16 : marge
   if (logo) doc.addImage(logo, 'PNG', marge, 10, 13, 13)
 
@@ -90,7 +296,7 @@ export async function telechargerPdfDimes(p: PdfDimesParams): Promise<void> {
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(11)
   doc.setTextColor(16, 24, 40)
-  doc.text('Gestion des Dîmes', pageW - marge, 14.5, { align: 'right' })
+  doc.text(proprePdf(p.titreDocument), pageW - marge, 14.5, { align: 'right' })
 
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(8.5)
@@ -101,48 +307,35 @@ export async function telechargerPdfDimes(p: PdfDimesParams): Promise<void> {
   doc.setLineWidth(0.5)
   doc.line(marge, 25, pageW - marge, 25)
 
-  // Résumé des filtres actifs
   doc.setFontSize(8.5)
   doc.setTextColor(52, 64, 84)
-  const infos = [
-    `Période : ${proprePdf(p.periode)}`,
-    `Département : ${proprePdf(p.departement)}`,
-    `Fidèles : ${p.lignes.length}`,
-    `Total général : ${fmtPdf(p.totalGeneral)} FCFA`,
-  ]
-  if (p.recherche) infos.splice(2, 0, `Recherche : "${proprePdf(p.recherche)}"`)
-  const resumeLignes = doc.splitTextToSize(infos.join('   |   '), pageW - marge * 2) as string[]
+  const resumeLignes = doc.splitTextToSize(p.resume.map(proprePdf).join('   |   '), pageW - marge * 2) as string[]
   doc.text(resumeLignes, marge, 30.5)
   const startY = 30.5 + resumeLignes.length * 4 + 2
 
-  const head = [['N°', 'Nom', 'Prénom', ...p.colonnes.map(proprePdf), 'Total (FCFA)']]
   const body = p.lignes.length
-    ? p.lignes.map((l) => [
-        proprePdf(l.carnet),
-        proprePdf(l.nom),
-        proprePdf(l.prenom),
-        ...l.valeurs.map(fmtPdf),
-        fmtPdf(l.total),
-      ])
-    : [[{ content: 'Aucun fidèle ne correspond aux filtres sélectionnés.', colSpan: 4 + p.colonnes.length, styles: { halign: 'center' as const, textColor: [102, 112, 133] as [number, number, number] } }]]
-  const foot = [['TOTAL GÉNÉRAL', '', '', ...p.totaux.map(fmtPdf), fmtPdf(p.totalGeneral)]]
+    ? p.lignes.map((r) => r.map((v) => (typeof v === 'number' ? fmtPdf(v) : proprePdf(v))))
+    : [[{ content: proprePdf(p.messageVide ?? 'Aucune donnée à afficher.'), colSpan: p.entetes.length, styles: { halign: 'center' as const, textColor: [102, 112, 133] as [number, number, number] } }]]
 
-  const columnStyles: Record<number, { halign?: 'left' | 'right' | 'center'; fontStyle?: 'normal' | 'bold' }> = {
-    0: { halign: 'left' },
-    1: { halign: 'left', fontStyle: 'bold' },
-    2: { halign: 'left' },
+  const foot = p.pied
+    ? [p.pied.map((v) => (typeof v === 'number' ? fmtPdf(v) : proprePdf(v)))]
+    : undefined
+
+  const droite = new Set(p.colonnesDroite ?? [])
+  const gras = new Set(p.colonnesGras ?? [])
+  const columnStyles: Record<number, { halign?: 'left' | 'right' | 'center'; fontStyle?: 'normal' | 'bold' }> = {}
+  for (let i = 0; i < p.entetes.length; i++) {
+    columnStyles[i] = {
+      halign: droite.has(i) ? 'right' : 'left',
+      ...(gras.has(i) ? { fontStyle: 'bold' } : {}),
+    }
   }
-  for (let i = 3; i < 4 + p.colonnes.length; i++) {
-    columnStyles[i] = { halign: 'right' }
-  }
-  columnStyles[3 + p.colonnes.length] = { halign: 'right', fontStyle: 'bold' }
 
   autoTable(doc, {
     startY,
-    head,
+    head: [p.entetes.map(proprePdf)],
     body,
-    foot,
-    showFoot: 'lastPage',
+    ...(foot ? { foot, showFoot: 'lastPage' as const } : {}),
     margin: { left: marge, right: marge, bottom: 16 },
     styles: {
       font: 'helvetica',
@@ -168,7 +361,6 @@ export async function telechargerPdfDimes(p: PdfDimesParams): Promise<void> {
     columnStyles,
   })
 
-  // Zone réservée aux signatures en bas du document
   const finalY = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? startY + 20
   let sigY = finalY + 12
   if (sigY + 34 > pageH - 12) {
@@ -188,7 +380,7 @@ export async function telechargerPdfDimes(p: PdfDimesParams): Promise<void> {
   doc.setFontSize(9)
   doc.setTextColor(27, 36, 48)
   doc.text('Le Trésorier / Collaborateur', xGauche, sigY + 2)
-  doc.text('Le Pasteur / Responsable', xDroite, sigY + 2)
+  doc.text('Le Pasteur', xDroite, sigY + 2)
 
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(8)
@@ -201,7 +393,6 @@ export async function telechargerPdfDimes(p: PdfDimesParams): Promise<void> {
   doc.line(xGauche, sigY + 25, xGauche + largeurZone, sigY + 25)
   doc.line(xDroite, sigY + 25, xDroite + largeurZone, sigY + 25)
 
-  // Numéros de page
   const nbPages = doc.getNumberOfPages()
   for (let i = 1; i <= nbPages; i++) {
     doc.setPage(i)
@@ -212,4 +403,40 @@ export async function telechargerPdfDimes(p: PdfDimesParams): Promise<void> {
   }
 
   doc.save(p.nomFichier)
+}
+
+export interface PdfDimesParams {
+  nomFichier: string
+  periode: string
+  departement: string
+  recherche?: string
+  colonnes: string[]
+  lignes: { carnet: string; nom: string; prenom: string; valeurs: number[]; total: number }[]
+  totaux: number[]
+  totalGeneral: number
+}
+
+/** Génère et télécharge directement un PDF de la liste des dîmes filtrée, avec en-tête officiel et zone de signatures. */
+export async function telechargerPdfDimes(p: PdfDimesParams): Promise<void> {
+  const resume = [
+    `Période : ${p.periode}`,
+    `Département : ${p.departement}`,
+    ...(p.recherche ? [`Recherche : "${p.recherche}"`] : []),
+    `Fidèles : ${p.lignes.length}`,
+    `Total général : ${fmtPdf(p.totalGeneral)} FCFA`,
+  ]
+  const entetes = ['N°', 'Nom', 'Prénom', ...p.colonnes, 'Total (FCFA)']
+  const colonnesDroite = Array.from({ length: p.colonnes.length + 1 }, (_, i) => i + 3)
+  await telechargerPdfTableau({
+    nomFichier: p.nomFichier,
+    titreDocument: 'Rapport des Dîmes',
+    resume,
+    entetes,
+    lignes: p.lignes.map((l) => [l.carnet, l.nom, l.prenom, ...l.valeurs, l.total]),
+    pied: ['TOTAL GÉNÉRAL', '', '', ...p.totaux, p.totalGeneral],
+    colonnesDroite,
+    colonnesGras: [1, 3 + p.colonnes.length],
+    messageVide: 'Aucun fidèle ne correspond aux filtres sélectionnés.',
+    paysage: p.colonnes.length > 6,
+  })
 }

@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Upload } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { classeDepartement, DEPARTEMENTS, departementDe, fcfa, NON_CLASSE } from '../lib/config'
-import { getFideles } from '../lib/api'
+import { getFideles, importerFideles } from '../lib/api'
 import FideleForm from '../components/FideleForm'
+import ImportFidelesModal from '../components/ImportFidelesModal'
+import Pager from '../components/Pager'
 import type { Fidele } from '../lib/types'
 
+const PAGE = 20
 const initiales = (f: Fidele): string => (f.nom[0] + (f.prenom[0] ?? '')).toUpperCase()
 const dateFr = (d: string): string =>
   // midi local : « AAAA-MM-JJ » seul serait lu en UTC et afficherait la veille selon le fuseau
@@ -15,8 +19,10 @@ export default function Fideles() {
   const [fideles, setFideles] = useState<Fidele[]>([])
   const [q, setQ] = useState('')
   const [dep, setDep] = useState('')
+  const [page, setPage] = useState(1)
   const [sel, setSel] = useState<Fidele | null>(null)
   const [ajout, setAjout] = useState(false)
+  const [importOuvert, setImportOuvert] = useState(false)
   const [fideleEdit, setFideleEdit] = useState<Fidele | null>(null)
   const [msg, setMsg] = useState('')
 
@@ -34,6 +40,9 @@ export default function Fideles() {
     [fideles, q, dep],
   )
   const membres = fideles.filter((f) => f.membre).length
+  const pages = Math.max(1, Math.ceil(liste.length / PAGE))
+  const pageCourante = Math.min(page, pages)
+  const vue = liste.slice((pageCourante - 1) * PAGE, pageCourante * PAGE)
 
   const handleSaved = (f: Fidele) => {
     if (fideleEdit) {
@@ -51,6 +60,14 @@ export default function Fideles() {
     setTimeout(() => setMsg(''), 4000)
   }
 
+  const handleImported = (importes: number, ignores: number) => {
+    setImportOuvert(false)
+    void getFideles().then(setFideles)
+    const detailIgnores = ignores > 0 ? ` (${ignores} doublon${ignores > 1 ? 's' : ''} ignoré${ignores > 1 ? 's' : ''})` : ''
+    setMsg(`${importes} fidèle${importes > 1 ? 's' : ''} importé${importes > 1 ? 's' : ''} avec succès${detailIgnores}.`)
+    setTimeout(() => setMsg(''), 5000)
+  }
+
   return (
     <div className="page">
       <div className="head">
@@ -58,7 +75,14 @@ export default function Fideles() {
           <h1>Annuaire des fidèles</h1>
           <p className="sub">Membres, départements et historique des contributions.</p>
         </div>
-        {can('fideles', 'ajouter') && <button className="btn" onClick={() => { setMsg(''); setAjout(true) }}>Ajouter un fidèle</button>}
+        {can('fideles', 'ajouter') && (
+          <div className="btns">
+            <button className="ghost avec-icone" onClick={() => { setMsg(''); setImportOuvert(true) }}>
+              <Upload size={16} aria-hidden="true" />Importer
+            </button>
+            <button className="btn" onClick={() => { setMsg(''); setAjout(true) }}>Ajouter un fidèle</button>
+          </div>
+        )}
       </div>
 
       {msg && <p className="ok" role="status">{msg}</p>}
@@ -69,10 +93,10 @@ export default function Fideles() {
         <div className="card stat"><span>Départements</span><b>{DEPARTEMENTS.length}</b></div>
       </div>
 
-      <div className="card">
-        <div className="tools">
-          <input placeholder="Rechercher par nom ou n° de carnet" value={q} onChange={(e) => setQ(e.target.value)} />
-          <select value={dep} onChange={(e) => setDep(e.target.value)}>
+      <div className="card nopad">
+        <div className="tools" style={{ padding: '16px 20px 0' }}>
+          <input placeholder="Rechercher par nom ou n° de carnet" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} />
+          <select value={dep} onChange={(e) => { setDep(e.target.value); setPage(1) }}>
             <option value="">Tous les départements</option>
             {deps.map((d) => <option key={d}>{d}</option>)}
           </select>
@@ -81,19 +105,20 @@ export default function Fideles() {
           <table>
             <thead><tr><th>Nom et prénom</th><th>Carnet</th>{sensible && <th>Téléphone</th>}<th>Département</th><th></th></tr></thead>
             <tbody>
-              {liste.map((f) => (
+              {vue.map((f) => (
                 <tr key={f.id} onClick={() => setSel(f)} className="click">
-                  <td><span className="av">{initiales(f)}</span>{f.nom} {f.prenom}</td>
+                  <td><div className="cell-user"><span className="av">{initiales(f)}</span><span>{f.nom} {f.prenom}</span></div></td>
                   <td>{f.carnet}</td>
                   {sensible && <td>{f.telephone}</td>}
                   <td><span className={`tag ${classeDepartement(f.departement)}`}>{f.departement || NON_CLASSE}</span></td>
                   <td>›</td>
                 </tr>
               ))}
-              {!liste.length && <tr><td colSpan={5} className="vide">Aucun fidèle ne correspond à cette recherche.</td></tr>}
+              {!vue.length && <tr><td colSpan={5} className="vide">Aucun fidèle ne correspond à cette recherche.</td></tr>}
             </tbody>
           </table>
         </div>
+        <Pager page={pageCourante} pages={pages} onPage={setPage} texte={`Affichage de ${liste.length ? (pageCourante - 1) * PAGE + 1 : 0} à ${Math.min(pageCourante * PAGE, liste.length)} sur ${liste.length} fidèles`} />
       </div>
 
       {sel && (
@@ -141,6 +166,20 @@ export default function Fideles() {
           fideleAModifier={fideleEdit}
           onClose={() => setFideleEdit(null)}
           onSaved={handleSaved}
+        />
+      )}
+
+      {importOuvert && (
+        <ImportFidelesModal
+          carnetsExistants={fideles.map((f) => f.carnet)}
+          onImport={async (lignes) => {
+            const r = await importerFideles(lignes)
+            return r.ok
+              ? { ok: true, importes: r.resultat?.importes, ignores: r.resultat?.ignores }
+              : { ok: false, erreur: r.erreur }
+          }}
+          onClose={() => setImportOuvert(false)}
+          onImported={handleImported}
         />
       )}
     </div>

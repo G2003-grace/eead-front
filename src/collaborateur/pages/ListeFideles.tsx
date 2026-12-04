@@ -1,16 +1,17 @@
 import { useMemo, useState } from 'react'
-import { can } from '../collabApi'
+import { can, importerFidelesC } from '../collabApi'
 import { moisCourant } from '../registresApi'
 import { dateCourte, num } from '../util'
 import Pager from '../../components/Pager'
 import FormFidele from './FormFidele'
+import ImportFidelesModal from '../../components/ImportFidelesModal'
 import { AccesRefuse, BoutonAutorise } from '../Acces'
 
 import type { Dime, FideleC } from '../types'
-import { Pencil } from 'lucide-react'
+import { Pencil, Upload } from 'lucide-react'
 
 interface Props { fideles: FideleC[]; dimes: Dime[]; recharger: () => Promise<void>; ouvrirFiche: (id: string) => void }
-const PAGE = 8
+const PAGE = 20
 
 export default function ListeFideles({ fideles, dimes, recharger, ouvrirFiche }: Props) {
   const [q, setQ] = useState('')
@@ -18,6 +19,7 @@ export default function ListeFideles({ fideles, dimes, recharger, ouvrirFiche }:
   const [statut, setStatut] = useState('')
   const [page, setPage] = useState(1)
   const [ajout, setAjout] = useState(false)
+  const [importOuvert, setImportOuvert] = useState(false)
   const [msg, setMsg] = useState('')
 
   // Dernière dîme de chaque fidèle, calculée une seule fois
@@ -47,15 +49,26 @@ export default function ListeFideles({ fideles, dimes, recharger, ouvrirFiche }:
   const filtre = (f: () => void) => { f(); setPage(1) }
   const voitDimes = can('dimes') // §5.2 : sans accès aux dîmes, ni montants ni dates de versement
 
+  const handleImported = (importes: number, ignores: number) => {
+    setImportOuvert(false)
+    const detailIgnores = ignores > 0 ? ` (${ignores} doublon${ignores > 1 ? 's' : ''} ignoré${ignores > 1 ? 's' : ''})` : ''
+    setMsg(`${importes} fidèle${importes > 1 ? 's' : ''} importé${importes > 1 ? 's' : ''} avec succès${detailIgnores}.`)
+    void recharger()
+  }
+
   if (!can('fideles')) return (
     <div className="cb-page">
       <div className="cb-head">
         <div><h1>Fidèles</h1><p className="cb-sub">Liste des membres enregistrés.</p></div>
-        <BoutonAutorise autorise={can('fideles', 'ajouter')} onClick={() => { setMsg(''); setAjout(true) }}>+ Ajouter un fidèle</BoutonAutorise>
+        <div className="cb-btns">
+          <BoutonAutorise autorise={can('fideles', 'ajouter')} className="cb-btn clair avec-icone" onClick={() => { setMsg(''); setImportOuvert(true) }}><Upload size={16} aria-hidden="true" />Importer</BoutonAutorise>
+          <BoutonAutorise autorise={can('fideles', 'ajouter')} onClick={() => { setMsg(''); setAjout(true) }}>+ Ajouter un fidèle</BoutonAutorise>
+        </div>
       </div>
       {msg && <p className="cb-ok" role="status">{msg}</p>}
       <AccesRefuse quoi="à la liste des fidèles" />
       {ajout && <FormFidele fideles={fideles} onClose={() => setAjout(false)} onSaved={(n) => { setAjout(false); setMsg(`${n} a été ajouté(e) à l'annuaire.`); void recharger() }} />}
+      {importOuvert && <ImportFidelesModal carnetsExistants={fideles.map((f) => f.carnet)} onImport={importerFidelesC} onClose={() => setImportOuvert(false)} onImported={handleImported} />}
     </div>
   )
 
@@ -63,7 +76,10 @@ export default function ListeFideles({ fideles, dimes, recharger, ouvrirFiche }:
     <div className="cb-page">
       <div className="cb-head">
         <div><h1>Fidèles</h1><p className="cb-sub">Consultez la liste des membres enregistrés et accédez à leur carnet de dîmes.</p></div>
-        <BoutonAutorise autorise={can('fideles', 'ajouter')} onClick={() => { setMsg(''); setAjout(true) }}>+ Ajouter un fidèle</BoutonAutorise>
+        <div className="cb-btns">
+          <BoutonAutorise autorise={can('fideles', 'ajouter')} className="cb-btn clair avec-icone" onClick={() => { setMsg(''); setImportOuvert(true) }}><Upload size={16} aria-hidden="true" />Importer</BoutonAutorise>
+          <BoutonAutorise autorise={can('fideles', 'ajouter')} onClick={() => { setMsg(''); setAjout(true) }}>+ Ajouter un fidèle</BoutonAutorise>
+        </div>
       </div>
       {msg && <p className="cb-ok" role="status">{msg}</p>}
       <div className="cb-stats">
@@ -92,6 +108,7 @@ export default function ListeFideles({ fideles, dimes, recharger, ouvrirFiche }:
         <Pager page={page} pages={pages} onPage={setPage} texte={`Affichage de ${lignes.length ? (page - 1) * PAGE + 1 : 0} à ${Math.min(page * PAGE, lignes.length)} sur ${lignes.length} fidèles`} />
       </div>
       {ajout && <FormFidele fideles={fideles} onClose={() => setAjout(false)} onSaved={(n) => { setAjout(false); setMsg(`${n} a été ajouté(e) à l'annuaire.`); void recharger() }} />}
+      {importOuvert && <ImportFidelesModal carnetsExistants={fideles.map((f) => f.carnet)} onImport={importerFidelesC} onClose={() => setImportOuvert(false)} onImported={handleImported} />}
     </div>
   )
 }
