@@ -6,7 +6,6 @@ import { notifier } from '../lib/dialogue'
 import type { Parametres as P } from '../lib/types'
 import PlagesHoraires from '../components/PlagesHoraires'
 import ReglageSons from '../components/ReglageSons'
-import TestEmail from '../components/TestEmail'
 import CarteAssistance from '../components/CarteAssistance'
 import Chargement from '../components/Chargement'
 
