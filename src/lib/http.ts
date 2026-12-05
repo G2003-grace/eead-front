@@ -99,9 +99,14 @@ async function appel<T>(chemin: string, { method = 'GET', body, query }: Options
     try { json = texte ? JSON.parse(texte) : null } catch { /* réponse non JSON */ }
 
     if (!rep.ok) {
-      // Réponse vide en 500/502/504 : c'est le proxy de Vite qui n'arrive pas à joindre Laravel
+      // Réponse vide en 500/502/504 : serveur injoignable ou proxy de Vite en développement
       if (json === null && rep.status >= 500) {
-        throw new ApiError(rep.status, "Le back-end ne répond pas. Lancez lancer.bat dans D:\\eeadfinance\\EEAD (ou « php artisan serve ») et laissez la fenêtre ouverte.")
+        throw new ApiError(
+          rep.status,
+          import.meta.env.PROD
+            ? 'Le serveur est momentanément indisponible. Réessayez dans un instant.'
+            : "Le back-end ne répond pas. Lancez lancer.bat (ou « php artisan serve ») et laissez la fenêtre ouverte.",
+        )
       }
       const j = (json ?? {}) as { message?: string; errors?: Record<string, string[]> }
       if (rep.status === 401 && jeton) {

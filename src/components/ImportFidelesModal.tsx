@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, Upload } from 'lucide-react'
-import { lireFichierFideles, telechargerModeleImportFideles } from '../lib/importFideles'
+import { Upload } from 'lucide-react'
+import { lireFichierFideles } from '../lib/importFideles'
 import type { FideleImportPayload, ResultatAnalyseImport } from '../lib/importFideles'
 
 interface Props {
@@ -50,13 +50,24 @@ export default function ImportFidelesModal({ carnetsExistants, onImport, onClose
     if (!analyse || !analyse.valides.length) return
     setEnvoi(true)
     setErreur('')
-    const r = await onImport(analyse.valides)
-    setEnvoi(false)
-    if (r.ok) {
-      onImported(r.importes ?? analyse.valides.length, (r.ignores ?? 0) + analyse.doublons.length)
-    } else {
-      setErreur(r.erreur ?? "L'importation a échoué.")
+    const TAILLE_LOT = 1000
+    let totalImportes = 0
+    let totalIgnores = analyse.doublons.length
+
+    for (let i = 0; i < analyse.valides.length; i += TAILLE_LOT) {
+      const lot = analyse.valides.slice(i, i + TAILLE_LOT)
+      const r = await onImport(lot)
+      if (!r.ok) {
+        setEnvoi(false)
+        setErreur(r.erreur ?? "L'importation a échoué.")
+        return
+      }
+      totalImportes += r.importes ?? lot.length
+      totalIgnores += r.ignores ?? 0
     }
+
+    setEnvoi(false)
+    onImported(totalImportes, totalIgnores)
   }
 
   return (
@@ -69,16 +80,11 @@ export default function ImportFidelesModal({ carnetsExistants, onImport, onClose
         </div>
 
         <p className="sub import-aide">
-          Importez un fichier <b>.xlsx</b> ou <b>.csv</b> contenant au minimum les colonnes{' '}
-          <b>N° de carnet</b>, <b>Nom</b> et <b>Prénom</b> (et facultativement Téléphone, Département, Statut, Email, Adresse, Quartier, Date d’adhésion, Baptisé).
+          Importez tout fichier <b>.xlsx</b> ou <b>.csv</b> : les colonnes et les noms d’onglets Excel correspondant aux départements sont détectés automatiquement.
         </p>
 
         <div className="import-barre">
-          <button type="button" className="ghost avec-icone" onClick={() => void telechargerModeleImportFideles()}>
-            <Download size={16} aria-hidden="true" />
-            Télécharger un modèle Excel (.xlsx)
-          </button>
-
+          
           <label className="import-fichier">
             <Upload size={16} aria-hidden="true" />
             <span>{nomFichier || 'Choisir un fichier (.xlsx ou .csv)…'}</span>
@@ -99,6 +105,9 @@ export default function ImportFidelesModal({ carnetsExistants, onImport, onClose
               {analyse.erreurs.length > 0 && (
                 <span className="tag import-tag-err">{analyse.erreurs.length} ligne{analyse.erreurs.length > 1 ? 's' : ''} invalide{analyse.erreurs.length > 1 ? 's' : ''}</span>
               )}
+              {(analyse.lignesIgnorees ?? 0) > 0 && (
+                <span className="tag">{analyse.lignesIgnorees} ligne{(analyse.lignesIgnorees ?? 0) > 1 ? 's' : ''} vide{(analyse.lignesIgnorees ?? 0) > 1 ? 's' : ''} / totaux ignorée{(analyse.lignesIgnorees ?? 0) > 1 ? 's' : ''}</span>
+              )}
             </div>
 
             <div className="scroll import-apercu">
@@ -114,9 +123,9 @@ export default function ImportFidelesModal({ carnetsExistants, onImport, onClose
                   </tr>
                 </thead>
                 <tbody>
-                  {analyse.lignes.slice(0, APERCU_MAX).map((l) => (
-                    <tr key={l.ligne}>
-                      <td className="mono">{l.ligne}</td>
+                  {analyse.lignes.slice(0, APERCU_MAX).map((l, idx) => (
+                    <tr key={`${l.feuille ?? ''}-${l.ligne}-${idx}`}>
+                      <td className="mono">{l.feuille && (analyse.feuillesLues ?? 1) > 1 ? `${l.feuille} · ${l.ligne}` : l.ligne}</td>
                       <td><code>{l.donnees.numero_carnet || '—'}</code></td>
                       <td>{l.donnees.nom} {l.donnees.prenom}</td>
                       <td>{l.donnees.telephone || '—'}</td>

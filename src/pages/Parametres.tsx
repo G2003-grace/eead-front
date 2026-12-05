@@ -171,7 +171,7 @@ export default function Parametres() {
           </nav>
           <div className="set-annexes">
             <ReglageSons className="card" />
-            <TestEmail />
+            
             <CarteAssistance theme="admin" />
           </div>
         </aside>

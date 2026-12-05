@@ -15,6 +15,7 @@ export interface Fidele {
   adresse: string
   membre: boolean
   adhesion: string
+  dateBapteme?: string | null
   contributions: Contribution[]
 }
 
@@ -85,8 +86,8 @@ export interface RapportData {
   transactions: TransactionRapport[]
 }
 
-export type NouveauFidele = Pick<Fidele, 'nom' | 'prenom' | 'carnet' | 'telephone' | 'departement'>
-export type MajFidele = Partial<Pick<Fidele, 'nom' | 'prenom' | 'carnet' | 'telephone' | 'departement' | 'email' | 'adresse' | 'membre'>>
+export type NouveauFidele = Pick<Fidele, 'nom' | 'prenom' | 'carnet' | 'telephone' | 'departement' | 'dateBapteme'>
+export type MajFidele = Partial<Pick<Fidele, 'nom' | 'prenom' | 'carnet' | 'telephone' | 'departement' | 'email' | 'adresse' | 'membre' | 'dateBapteme'>>
 
 export interface NouveauVersement { fideleId: string; date: string; montant: number; mode?: ModePaiement }
 export interface NouvelleOffrande { date: string; categorie: Categorie; detail: string; montant: number; mode: ModePaiement; note: string }

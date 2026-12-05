@@ -18,8 +18,8 @@ export default function FideleForm({ fideles, fideleAModifier, onClose, onSaved 
 
   const [v, setV] = useState<NouveauFidele>(
     fideleAModifier
-      ? { nom: fideleAModifier.nom, prenom: fideleAModifier.prenom, carnet: fideleAModifier.carnet, telephone: fideleAModifier.telephone, departement: fideleAModifier.departement }
-      : { nom: '', prenom: '', carnet: '', telephone: '', departement: '' }
+      ? { nom: fideleAModifier.nom, prenom: fideleAModifier.prenom, carnet: fideleAModifier.carnet, telephone: fideleAModifier.telephone, departement: fideleAModifier.departement, dateBapteme: fideleAModifier.dateBapteme ?? '' }
+      : { nom: '', prenom: '', carnet: '', telephone: '', departement: '', dateBapteme: '' }
   )
 
   const [membre, setMembre] = useState(fideleAModifier?.membre ?? false)
@@ -60,6 +60,7 @@ export default function FideleForm({ fideles, fideleAModifier, onClose, onSaved 
       carnet: v.carnet.trim(),
       telephone: tel.startsWith('+') ? tel : `+229 ${tel}`,
       departement: v.departement,
+      dateBapteme: v.dateBapteme?.trim() || null,
     }
 
     let r: { ok: boolean; fidele?: Fidele; erreur?: string }
@@ -77,7 +78,7 @@ export default function FideleForm({ fideles, fideleAModifier, onClose, onSaved 
 
   const champ = (k: keyof NouveauFidele, label: string, extra: { type?: string; auto?: boolean; placeholder?: string } = {}) => (
     <label className={err[k] ? 'champ erreur' : 'champ'}>{label}
-      <input type={extra.type ?? 'text'} value={v[k]} autoFocus={extra.auto} placeholder={extra.placeholder} onChange={(e) => maj(k, e.target.value)} aria-invalid={!!err[k]} />
+      <input type={extra.type ?? 'text'} value={v[k] ?? ''} autoFocus={extra.auto} placeholder={extra.placeholder} onChange={(e) => maj(k, e.target.value)} aria-invalid={!!err[k]} />
       {err[k] && <small className="err" role="alert">{err[k]}</small>}
     </label>
   )
@@ -99,13 +100,16 @@ export default function FideleForm({ fideles, fideleAModifier, onClose, onSaved 
           {champ('carnet', 'N° de carnet', { placeholder: 'Numéro écrit sur le carnet' })}
           {champ('telephone', 'Téléphone', { type: 'tel', placeholder: '+229 01 97 00 11 22' })}
         </div>
-        <label className={err.departement ? 'champ erreur' : 'champ'}>Département
-          <select value={v.departement} onChange={(e) => maj('departement', e.target.value)} aria-invalid={!!err.departement}>
-            <option value="">Choisir un département…</option>
-            {DEPARTEMENTS.map((d) => <option key={d}>{d}</option>)}
-          </select>
-          {err.departement && <small className="err" role="alert">{err.departement}</small>}
-        </label>
+        <div className="duo form">
+          <label className={err.departement ? 'champ erreur' : 'champ'}>Département
+            <select value={v.departement} onChange={(e) => maj('departement', e.target.value)} aria-invalid={!!err.departement}>
+              <option value="">Choisir un département…</option>
+              {DEPARTEMENTS.map((d) => <option key={d}>{d}</option>)}
+            </select>
+            {err.departement && <small className="err" role="alert">{err.departement}</small>}
+          </label>
+          {champ('dateBapteme', 'Date de baptême', { type: 'date' })}
+        </div>
         {estEdition && (
           <label className="champ inline" style={{ flexDirection: 'row', alignItems: 'center', gap: '0.75rem' }}>
             <input type="checkbox" checked={membre} onChange={(e) => setMembre(e.target.checked)} />

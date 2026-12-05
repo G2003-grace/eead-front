@@ -48,7 +48,7 @@ td small{display:block;color:var(--muted)}
 .av{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:8px;background:#dbe8f7;color:var(--bleu);font-weight:600;font-size:12px;margin-right:10px;vertical-align:middle}
 .av.big{width:48px;height:48px;font-size:15px}
 .tag{padding:3px 10px;border-radius:999px;background:#dbe8f7;color:var(--bleu);font-size:12px;font-weight:500}
-.tag.dep-femme{background:#fbe0ef;color:#8a1c5a}.tag.dep-jeune-fille{background:#f3e3fb;color:#6b2a8a}.tag.dep-jeune-garcon{background:#dff3e6;color:#1d6b3a}.tag.dep-ado{background:#fde0e0;color:#9b1c1c}.tag.dep-enfant{background:#fff1cc;color:#7a5600}.tag.dep-a-classer{background:#eceff3;color:#6b7280}.tag.role{background:#eceff3;color:var(--texte)}
+.tag.dep-femme{background:#fbe0ef;color:#8a1c5a}.tag.dep-jeune-fille{background:#f3e3fb;color:#6b2a8a}.tag.dep-jeune-garcon{background:#dff3e6;color:#1d6b3a}.tag.dep-ado,.tag.dep-enfant,.tag.dep-enfants-et-ados{background:#fff1cc;color:#7a5600}.tag.dep-a-classer{background:#eceff3;color:#6b7280}.tag.role{background:#eceff3;color:var(--texte)}
 .two{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}
 .matrix th,.matrix td{text-align:center}.matrix th:first-child,.matrix td:first-child{text-align:left}
 .matrix input{width:18px;height:18px;accent-color:var(--bleu2)}

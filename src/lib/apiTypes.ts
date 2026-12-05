@@ -13,7 +13,7 @@ export interface BUser {
 export interface BFidele {
   id: string; nom: string; prenom: string; numero_carnet: string; telephone?: string | null; adresse?: string | null
   sexe: string | null; departement: string | null; statut: string | null; email?: string | null; quartier: string | null
-  date_adhesion: string | null; baptise: boolean; note_pastorale?: string | null; created_at: string
+  date_adhesion: string | null; baptise: boolean; date_bapteme?: string | null; note_pastorale?: string | null; created_at: string
 }
 export interface BAuteur { id: string; nom: string; prenom: string }
 export interface BDime {

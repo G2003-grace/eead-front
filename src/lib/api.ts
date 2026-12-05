@@ -23,6 +23,7 @@ const versFidele = (f: BFidele, dimes: BDime[] = []): Fidele => ({
   id: f.id, carnet: f.numero_carnet, nom: f.nom, prenom: f.prenom, departement: f.departement ?? '',
   telephone: f.telephone ?? '', email: f.email ?? '', adresse: f.adresse ?? f.quartier ?? '',
   membre: f.statut === 'Membre', adhesion: f.date_adhesion ?? f.created_at.slice(0, 10),
+  dateBapteme: f.date_bapteme ?? null,
   contributions: dimes.filter((d) => d.fidele_id === f.id).slice(0, 5)
     .map((d) => ({ libelle: `Dîme (${d.mode_paiement})`, date: d.date_collecte.slice(0, 10), montant: Number(d.montant) })),
 })
@@ -34,7 +35,7 @@ export async function getFideles(): Promise<Fidele[]> {
 
 export async function addFidele(n: NouveauFidele): Promise<{ ok: boolean; fidele?: Fidele; erreur?: string }> {
   try {
-    const f = await api<BFidele>('/fideles', { method: 'POST', body: { nom: n.nom, prenom: n.prenom, numero_carnet: n.carnet, telephone: n.telephone, departement: n.departement } })
+    const f = await api<BFidele>('/fideles', { method: 'POST', body: { nom: n.nom, prenom: n.prenom, numero_carnet: n.carnet, telephone: n.telephone, departement: n.departement, date_bapteme: n.dateBapteme || null, baptise: Boolean(n.dateBapteme) } })
     return { ok: true, fidele: versFidele(f) }
   } catch (e) { return { ok: false, erreur: erreur(e, "L'enregistrement a échoué.") } }
 }
@@ -50,6 +51,10 @@ export async function updateFidele(id: string, maj: MajFidele): Promise<{ ok: bo
     if (maj.email !== undefined) corps.email = maj.email || null
     if (maj.adresse !== undefined) corps.adresse = maj.adresse || null
     if (maj.membre !== undefined) corps.statut = maj.membre ? 'Membre' : null
+    if (maj.dateBapteme !== undefined) {
+      corps.date_bapteme = maj.dateBapteme || null
+      corps.baptise = Boolean(maj.dateBapteme)
+    }
     const f = await api<BFidele>(`/fideles/${id}`, { method: 'PUT', body: corps })
     const dimes = (await tout<BDime>('/dimes', { fidele_id: id })).filter((d) => !d.annulee)
     return { ok: true, fidele: versFidele(f, dimes) }

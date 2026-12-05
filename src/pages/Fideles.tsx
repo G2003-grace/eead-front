@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Upload } from 'lucide-react'
+import { Pencil, Upload } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { classeDepartement, DEPARTEMENTS, departementDe, fcfa, NON_CLASSE } from '../lib/config'
-import { getFideles, importerFideles } from '../lib/api'
+import { getFideles, importerFideles, updateFidele } from '../lib/api'
+import { notifier } from '../lib/dialogue'
 import FideleForm from '../components/FideleForm'
 import ImportFidelesModal from '../components/ImportFidelesModal'
 import Pager from '../components/Pager'
@@ -24,6 +25,9 @@ export default function Fideles() {
   const [ajout, setAjout] = useState(false)
   const [importOuvert, setImportOuvert] = useState(false)
   const [fideleEdit, setFideleEdit] = useState<Fidele | null>(null)
+  const [editBapteme, setEditBapteme] = useState(false)
+  const [dateBaptemeEdit, setDateBaptemeEdit] = useState('')
+  const [savingBapteme, setSavingBapteme] = useState(false)
   const [msg, setMsg] = useState('')
 
   useEffect(() => {
@@ -68,6 +72,27 @@ export default function Fideles() {
     setTimeout(() => setMsg(''), 5000)
   }
 
+  const ouvrirDetails = (f: Fidele) => {
+    setEditBapteme(false)
+    setDateBaptemeEdit(f.dateBapteme ?? '')
+    setSel(f)
+  }
+
+  const sauverDateBapteme = async () => {
+    if (!sel) return
+    setSavingBapteme(true)
+    const r = await updateFidele(sel.id, { dateBapteme: dateBaptemeEdit.trim() || null })
+    setSavingBapteme(false)
+    if (!r.ok || !r.fidele) {
+      notifier(false, r.erreur ?? 'Impossible de modifier la date de baptême.')
+      return
+    }
+    setFideles((l) => l.map((x) => (x.id === r.fidele!.id ? r.fidele! : x)))
+    setSel(r.fidele)
+    setEditBapteme(false)
+    notifier(true, 'Date de baptême mise à jour.')
+  }
+
   return (
     <div className="page">
       <div className="head">
@@ -106,7 +131,7 @@ export default function Fideles() {
             <thead><tr><th>Nom et prénom</th><th>Carnet</th>{sensible && <th>Téléphone</th>}<th>Département</th><th></th></tr></thead>
             <tbody>
               {vue.map((f) => (
-                <tr key={f.id} onClick={() => setSel(f)} className="click">
+                <tr key={f.id} onClick={() => ouvrirDetails(f)} className="click">
                   <td><div className="cell-user"><span className="av">{initiales(f)}</span><span>{f.nom} {f.prenom}</span></div></td>
                   <td>{f.carnet}</td>
                   {sensible && <td>{f.telephone}</td>}
@@ -135,7 +160,45 @@ export default function Fideles() {
               </section>
             )}
             <section><h3>Informations ecclésiastiques</h3>
-              <dl><dt>N° de carnet</dt><dd>{sel.carnet}</dd><dt>Statut membre</dt><dd className="ok">{sel.membre ? 'Oui' : 'Non'}</dd><dt>Date d'adhésion</dt><dd>{dateFr(sel.adhesion)}</dd></dl>
+              <dl>
+                <dt>N° de carnet</dt><dd>{sel.carnet}</dd>
+                <dt>Statut membre</dt><dd className="ok">{sel.membre ? 'Oui' : 'Non'}</dd>
+                <dt>Date de baptême</dt>
+                <dd>
+                  {editBapteme ? (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <input
+                        type="date"
+                        value={dateBaptemeEdit}
+                        onChange={(e) => setDateBaptemeEdit(e.target.value)}
+                        disabled={savingBapteme}
+                        aria-label="Date de baptême"
+                      />
+                      <button type="button" className="btn petit" disabled={savingBapteme} onClick={() => void sauverDateBapteme()}>
+                        {savingBapteme ? '…' : 'OK'}
+                      </button>
+                      <button type="button" className="ghost petit" disabled={savingBapteme} onClick={() => setEditBapteme(false)}>
+                        Annuler
+                      </button>
+                    </span>
+                  ) : (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <span>{sel.dateBapteme ? dateFr(sel.dateBapteme) : '—'}</span>
+                      {can('fideles', 'modifier') && (
+                        <button
+                          type="button"
+                          className="icone"
+                          aria-label="Modifier la date de baptême"
+                          title="Modifier la date de baptême"
+                          onClick={() => { setDateBaptemeEdit(sel.dateBapteme ?? ''); setEditBapteme(true) }}
+                        >
+                          <Pencil size={14} aria-hidden="true" />
+                        </button>
+                      )}
+                    </span>
+                  )}
+                </dd>
+              </dl>
             </section>
             <section><h3>Contributions récentes</h3>
               {sel.contributions.length ? sel.contributions.map((c, i) => (

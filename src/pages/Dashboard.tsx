@@ -177,7 +177,7 @@ export default function Dashboard({ onVoirJournal }: { onVoirJournal?: () => voi
             ['EEAD La Bénédiction — Annuaire des fidèles'],
             [`Effectif total : ${g.fideles.length}`],
             [],
-            ['N° Carnet', 'Nom', 'Prénom', 'Département', 'Statut', 'Téléphone', 'Email', 'Adresse', 'Date adhésion'],
+            ['N° Carnet', 'Nom', 'Prénom', 'Département', 'Statut', 'Téléphone', 'Email', 'Adresse', 'Date de baptême'],
             ...g.fideles.map((f) => [
               f.carnet,
               f.nom,
@@ -187,7 +187,7 @@ export default function Dashboard({ onVoirJournal }: { onVoirJournal?: () => voi
               f.telephone,
               f.email,
               f.adresse,
-              f.adhesion,
+              f.dateBapteme ?? '',
             ]),
           ],
         },
