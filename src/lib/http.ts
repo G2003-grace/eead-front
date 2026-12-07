@@ -41,6 +41,16 @@ export const EVT_SESSION_EXPIREE = 'eead:session-expiree'
 /** Événement émis après chaque enregistrement réussi : les tableaux de bord se recalculent. */
 export const EVT_DONNEES_MODIFIEES = 'eead:donnees-modifiees'
 
+/** Message affiché quand la requête n'a pas pu partir (pas d'Internet ou serveur injoignable). */
+export function messageHorsLigne(): string {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return 'Pas de connexion Internet. Vérifiez votre connexion puis réessayez.'
+  }
+  return import.meta.env.PROD
+    ? 'Impossible de joindre le serveur. Vérifiez votre connexion Internet puis réessayez.'
+    : 'Impossible de joindre le serveur. Vérifiez que le back-end est lancé (php artisan serve) et votre connexion.'
+}
+
 type Query = Record<string, string | number | boolean | undefined | null>
 interface Options { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; query?: Query }
 
@@ -61,7 +71,8 @@ export async function api<T>(chemin: string, options: Options = {}): Promise<T> 
     }
     return r
   } catch (e) {
-    if (ecriture && e instanceof ApiError) notifier(false, e.message)
+    // Connexion / déconnexion : l'erreur est déjà affichée sous le formulaire, pas de bannière en double
+    if (ecriture && e instanceof ApiError && !SANS_MESSAGE.includes(chemin)) notifier(false, e.message)
     throw e
   }
 }
@@ -91,7 +102,7 @@ async function appel<T>(chemin: string, { method = 'GET', body, query }: Options
         body: body !== undefined ? JSON.stringify(body) : undefined,
       })
     } catch {
-      throw new ApiError(0, 'Impossible de joindre le serveur. Vérifiez que le back-end est lancé (php artisan serve) et votre connexion.')
+      throw new ApiError(0, messageHorsLigne())
     }
 
     const texte = await rep.text()
@@ -133,7 +144,7 @@ export async function telecharger(chemin: string, method: 'GET' | 'POST' = 'GET'
   try {
     rep = await fetch(`${BASE}${chemin}`, { method, headers: { Accept: 'application/json', ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}) } })
   } catch {
-    throw new ApiError(0, 'Impossible de joindre le serveur.')
+    throw new ApiError(0, messageHorsLigne())
   }
   if (!rep.ok) {
     let message = `Erreur du serveur (${rep.status}).`
@@ -161,7 +172,9 @@ export async function envoyerFichier<T>(chemin: string, champ: string, fichier: 
   try {
     rep = await fetch(`${BASE}${chemin}`, { method: 'POST', headers: { Accept: 'application/json', ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}) }, body: donnees })
   } catch {
-    const e = new ApiError(0, "Impossible d'envoyer le fichier : serveur injoignable.")
+    const e = new ApiError(0, navigator.onLine === false
+      ? messageHorsLigne()
+      : "Impossible d'envoyer le fichier : vérifiez votre connexion Internet puis réessayez.")
     notifier(false, e.message); throw e
   }
   const j = await rep.json().catch(() => ({})) as { message?: string; errors?: Record<string, string[]> }
@@ -180,7 +193,7 @@ export async function ouvrirFichier(chemin: string): Promise<void> {
   let rep: Response
   try {
     rep = await fetch(`${BASE}${chemin}`, { headers: { ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}) } })
-  } catch { onglet?.close(); notifier(false, 'Impossible de joindre le serveur.'); return }
+  } catch { onglet?.close(); notifier(false, messageHorsLigne()); return }
   if (!rep.ok) {
     onglet?.close()
     const j = await rep.json().catch(() => ({})) as { message?: string }
