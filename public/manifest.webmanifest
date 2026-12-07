@@ -1,0 +1,32 @@
+{
+  "name": "EEAD La Bénédiction — Gestion Financière",
+  "short_name": "EEAD Finances",
+  "description": "Gestion des dîmes, offrandes, dépenses et fidèles — EEAD La Bénédiction d'Akassato",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0b4a8f",
+  "background_color": "#f4f6f9",
+  "icons": [
+    {
+      "src": "/pwa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "225x225",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

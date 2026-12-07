@@ -20,7 +20,7 @@ button,input,select{font:inherit}
 .side{position:fixed;top:0;left:0;bottom:0;width:250px;height:100vh;overflow-y:auto;box-sizing:border-box;background:var(--bleu);border-right:1px solid rgba(255,255,255,.12);padding:20px 14px;display:flex;flex-direction:column;gap:18px;z-index:100;color:#fff}
 .brand{font-weight:700;color:#fff;padding:0 8px}
 nav{display:flex;flex-direction:column;gap:4px}
-.nav{text-align:left;border:0;background:none;padding:11px 12px;border-radius:8px;cursor:pointer;color:rgba(255,255,255,.92);font-weight:500;transition:background .15s,color .15s}
+.nav{text-align:left;border:0;background:none;padding:11px 12px;border-radius:8px;cursor:pointer;color:rgba(255,255,255,.92);font-weight:500;text-decoration:none;transition:background .15s,color .15s}
 .nav:hover{background:rgba(255,255,255,.14);color:#fff}.nav.on{background:#fff;color:var(--bleu);font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.12)}
 .demo{font-size:12px;color:rgba(255,255,255,.75);margin-top:auto;padding:0 8px}
 .top{position:fixed;top:0;left:250px;right:0;height:64px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;background:#fff;border-bottom:1px solid var(--ligne);box-sizing:border-box;z-index:90}
@@ -353,7 +353,7 @@ table.plages tr.inactive td{color:#98a2b3}table.plages .r{text-align:right}
 
 /* Icônes Lucide */
 .nav{display:flex;align-items:center;gap:10px}
-.cb-side nav button,.cb-out{display:flex!important;align-items:center;gap:10px}
+.cb-side nav button,.cb-side nav a,.cb-out{display:flex!important;align-items:center;gap:10px}
 .avec-icone{display:inline-flex;align-items:center;gap:8px}
 .icone,.cb-ic,.cb-icones button{display:inline-flex;align-items:center;justify-content:center}
 .cb-verrou{display:inline-flex;align-items:center;gap:4px}
@@ -584,3 +584,15 @@ table.plages tr.inactive td{color:#98a2b3}table.plages .r{text-align:right}
 /* --- Carte Assistance & Guide PDF --- */
 .aide-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .aide-actions a{text-decoration:none;font-size:13px;padding:8px 12px}
+
+/* --- Bannière d'installation PWA --- */
+.pwa-ban{position:fixed;right:18px;bottom:18px;z-index:1050;display:flex;align-items:center;justify-content:space-between;gap:14px;background:#fff;border:1px solid var(--ligne);border-left:4px solid var(--bleu);border-radius:12px;padding:12px 14px;box-shadow:0 12px 30px rgba(16,24,40,.16);max-width:min(420px,calc(100vw - 24px));box-sizing:border-box}
+.pwa-ban-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pwa-ban-txt b{font-size:13.5px;color:var(--texte)}
+.pwa-ban-txt small{font-size:12px;color:var(--muted);line-height:1.35}
+.pwa-ban-acts{display:flex;align-items:center;gap:6px;flex:none}
+.pwa-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;font-size:13px}
+.pwa-close{background:none;border:0;color:var(--muted);padding:6px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.pwa-close:hover{background:var(--fond);color:var(--texte)}
+@media(max-width:520px){.pwa-ban{left:12px;right:12px;bottom:12px;max-width:none}}
+@media print{.pwa-ban{display:none!important}}
