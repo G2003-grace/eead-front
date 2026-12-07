@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { getRapport } from '../lib/api'
 import { fcfa, aujourdhui } from '../lib/config'
 import { telechargerCsv } from '../lib/export'
@@ -117,15 +118,32 @@ const ONGLETS: { id: Onglet; label: string }[] = [{ id: 'finances', label: 'Vue 
 
 /** Page « Rapports » : vue financière et rapports des dîmes (dimanche, mois, trimestre, semestre, année) réunis en deux onglets. */
 export default function Rapports() {
-  const [onglet, setOnglet] = useState<Onglet>('finances')
+  const location = useLocation()
+  const navigate = useNavigate()
+  const onglet: Onglet = location.pathname.endsWith('/dimes') ? 'dimes' : 'finances'
+
   return (
     <>
       <div className="onglets-rapports no-print" role="tablist" aria-label="Type de rapport">
         {ONGLETS.map((o) => (
-          <button key={o.id} role="tab" aria-selected={onglet === o.id} className={onglet === o.id ? 'on' : ''} onClick={() => setOnglet(o.id)}>{o.label}</button>
+          <button
+            key={o.id}
+            type="button"
+            role="tab"
+            aria-selected={onglet === o.id}
+            className={onglet === o.id ? 'on' : ''}
+            onClick={() => navigate(`/admin/rapports/${o.id}`)}
+          >
+            {o.label}
+          </button>
         ))}
       </div>
-      {onglet === 'finances' ? <VueFinanciere /> : <RapportsDimes />}
+      <Routes>
+        <Route index element={<Navigate to="finances" replace />} />
+        <Route path="finances" element={<VueFinanciere />} />
+        <Route path="dimes" element={<RapportsDimes />} />
+        <Route path="*" element={<Navigate to="finances" replace />} />
+      </Routes>
     </>
   )
 }

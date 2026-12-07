@@ -70,7 +70,7 @@ export default function Journal() {
         </div>
       </div>
 
-      <div className="stats">
+      <div className="stats stats-ligne">
         <div className="card stat"><span>Actions aujourd'hui</span><b>{d.stats.aujourdhui}</b></div>
         <div className="card stat"><span>Modifications critiques</span><b>{d.stats.critiques}</b></div>
         <div className="card stat"><span>Collaborateurs actifs</span><b>{d.stats.actifs}</b></div>
@@ -78,10 +78,10 @@ export default function Journal() {
 
       <div className="card tools wrap journal-tools">
         <input className="journal-search" placeholder="Rechercher dans les descriptions…" value={q} onChange={(e) => filtre(() => setQ(e.target.value))} />
-        <select value={user} onChange={(e) => filtre(() => setUser(e.target.value))} aria-label="Utilisateur"><option value="">Tous les utilisateurs</option>{users.map((u) => <option key={u}>{u}</option>)}</select>
-        <select value={module} onChange={(e) => filtre(() => setModule(e.target.value))} aria-label="Module"><option value="">Tous les modules</option>{modules.map((m) => <option key={m}>{m}</option>)}</select>
-        <input className="journal-date-input" type="date" value={du} onChange={(e) => filtre(() => setDu(e.target.value))} aria-label="Du" title="Date de début" />
-        <input className="journal-date-input" type="date" value={au} onChange={(e) => filtre(() => setAu(e.target.value))} aria-label="Au" title="Date de fin" />
+        <select className="journal-select" value={user} onChange={(e) => filtre(() => setUser(e.target.value))} aria-label="Utilisateur"><option value="">Tous les utilisateurs</option>{users.map((u) => <option key={u}>{u}</option>)}</select>
+        <select className="journal-select" value={module} onChange={(e) => filtre(() => setModule(e.target.value))} aria-label="Module"><option value="">Tous les modules</option>{modules.map((m) => <option key={m}>{m}</option>)}</select>
+        <label className="champ journal-champ">Du<input className="journal-date-input" type="date" value={du} onChange={(e) => filtre(() => setDu(e.target.value))} aria-label="Du" title="Date de début" /></label>
+        <label className="champ journal-champ">Au<input className="journal-date-input" type="date" value={au} onChange={(e) => filtre(() => setAu(e.target.value))} aria-label="Au" title="Date de fin" /></label>
       </div>
 
       <div className="card nopad">

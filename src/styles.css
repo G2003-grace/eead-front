@@ -20,7 +20,7 @@ button,input,select{font:inherit}
 .side{position:fixed;top:0;left:0;bottom:0;width:250px;height:100vh;overflow-y:auto;box-sizing:border-box;background:var(--bleu);border-right:1px solid rgba(255,255,255,.12);padding:20px 14px;display:flex;flex-direction:column;gap:18px;z-index:100;color:#fff}
 .brand{font-weight:700;color:#fff;padding:0 8px}
 nav{display:flex;flex-direction:column;gap:4px}
-.nav{text-align:left;border:0;background:none;padding:11px 12px;border-radius:8px;cursor:pointer;color:rgba(255,255,255,.92);font-weight:500;transition:background .15s,color .15s}
+.nav{text-align:left;border:0;background:none;padding:11px 12px;border-radius:8px;cursor:pointer;color:rgba(255,255,255,.92);font-weight:500;text-decoration:none;transition:background .15s,color .15s}
 .nav:hover{background:rgba(255,255,255,.14);color:#fff}.nav.on{background:#fff;color:var(--bleu);font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.12)}
 .demo{font-size:12px;color:rgba(255,255,255,.75);margin-top:auto;padding:0 8px}
 .top{position:fixed;top:0;left:250px;right:0;height:64px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;background:#fff;border-bottom:1px solid var(--ligne);box-sizing:border-box;z-index:90}
@@ -353,7 +353,7 @@ table.plages tr.inactive td{color:#98a2b3}table.plages .r{text-align:right}
 
 /* Icônes Lucide */
 .nav{display:flex;align-items:center;gap:10px}
-.cb-side nav button,.cb-out{display:flex!important;align-items:center;gap:10px}
+.cb-side nav button,.cb-side nav a,.cb-out{display:flex!important;align-items:center;gap:10px}
 .avec-icone{display:inline-flex;align-items:center;gap:8px}
 .icone,.cb-ic,.cb-icones button{display:inline-flex;align-items:center;justify-content:center}
 .cb-verrou{display:inline-flex;align-items:center;gap:4px}
@@ -561,9 +561,26 @@ table.plages tr.inactive td{color:#98a2b3}table.plages .r{text-align:right}
 .journal-nowrap{white-space:nowrap}
 .journal-desc{min-width:260px;line-height:1.45}
 .journal-table th{white-space:nowrap}
-.journal-tools{align-items:center}
-.journal-search{min-width:220px;flex:1 1 240px}
-.journal-date-input{flex:0 1 165px!important;min-width:145px}
+.card.tools.wrap.journal-tools{display:grid;grid-template-columns:minmax(180px,1.5fr) repeat(2,minmax(135px,1fr)) repeat(2,minmax(130px,.85fr));gap:12px;align-items:end;margin-bottom:16px}
+.journal-tools .journal-search,.journal-tools .journal-select{width:100%;min-width:0;flex:none}
+.journal-champ{margin-bottom:0;font-size:12.5px;color:var(--muted)}
+.journal-champ .journal-date-input{background:#fff;border:1px solid var(--ligne);width:100%;min-width:0;flex:none}
+@media(max-width:960px){
+  .card.tools.wrap.journal-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .journal-tools .journal-search{grid-column:1 / -1}
+}
+@media(max-width:640px){
+  .card.tools.wrap.journal-tools{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .journal-tools .journal-search,.journal-tools .journal-select{grid-column:1 / -1}
+}
+.stats.stats-ligne{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+@media(max-width:640px){
+  .stats.stats-ligne{gap:6px!important}
+  .stats.stats-ligne .stat{padding:10px 8px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+  .stats.stats-ligne .stat span{font-size:10px;line-height:1.2;white-space:normal;overflow:visible;text-overflow:clip;margin-bottom:4px}
+  .stats.stats-ligne .stat b{font-size:clamp(13px,3.6vw,18px)!important;line-height:1.15;word-break:break-word}
+  .stats.stats-ligne .stat small{font-size:9.5px;margin-top:4px;line-height:1.2}
+}
 .pager-btns{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 .pager-btns button{margin-left:0}
 .pager-dots{padding:0 6px;color:var(--muted);user-select:none}
@@ -584,3 +601,15 @@ table.plages tr.inactive td{color:#98a2b3}table.plages .r{text-align:right}
 /* --- Carte Assistance & Guide PDF --- */
 .aide-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .aide-actions a{text-decoration:none;font-size:13px;padding:8px 12px}
+
+/* --- Bannière d'installation PWA --- */
+.pwa-ban{position:fixed;right:18px;bottom:18px;z-index:1050;display:flex;align-items:center;justify-content:space-between;gap:14px;background:#fff;border:1px solid var(--ligne);border-left:4px solid var(--bleu);border-radius:12px;padding:12px 14px;box-shadow:0 12px 30px rgba(16,24,40,.16);max-width:min(420px,calc(100vw - 24px));box-sizing:border-box}
+.pwa-ban-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pwa-ban-txt b{font-size:13.5px;color:var(--texte)}
+.pwa-ban-txt small{font-size:12px;color:var(--muted);line-height:1.35}
+.pwa-ban-acts{display:flex;align-items:center;gap:6px;flex:none}
+.pwa-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;font-size:13px}
+.pwa-close{background:none;border:0;color:var(--muted);padding:6px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.pwa-close:hover{background:var(--fond);color:var(--texte)}
+@media(max-width:520px){.pwa-ban{left:12px;right:12px;bottom:12px;max-width:none}}
+@media print{.pwa-ban{display:none!important}}

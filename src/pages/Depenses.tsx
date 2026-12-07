@@ -96,7 +96,7 @@ export function VueDepenses({ peutAjouter, peutModifier, estPasteur }: Props) {
 
       {erreur && <p className="err" role="alert">{erreur}</p>}
 
-      <div className="stats">
+      <div className="stats stats-ligne">
         <div className="card stat"><span>TOTAL DU MOIS</span><b>{fcfa(total)}</b>
           <small>{evolution === null ? 'Pas de dépense le mois précédent' : `${evolution >= 0 ? '+' : ''}${evolution.toFixed(1)} % par rapport au mois précédent`}</small></div>
         <div className="card stat"><span>NOMBRE DE DÉPENSES</span><b>{liste.length}</b><small>{liste.filter((d) => d.justificatif).length} avec justificatif</small></div>
