@@ -1,16 +1,20 @@
-# Front EEAD sur cPanel (Apache) : équivalent de vercel.json.
-# Toutes les adresses de l'application (/fideles, /dimes, …) renvoient vers index.html,
+# Front EEAD sur cPanel (Apache) : mêmes réglages que vercel.json.
+# Toutes les adresses de l'application (/admin/fideles, /collaborateur/dimes, …) renvoient vers index.html,
 # sinon recharger une page donnerait une erreur 404.
 # Ce fichier est copié automatiquement dans dist/ par « npm run build ».
+# Si vous modifiez vercel.json (en-têtes, CSP…), reportez le changement ici.
 
 Options -Indexes
 DirectoryIndex index.html
+
+# Type correct pour le manifeste de l'application installable (PWA)
+AddType application/manifest+json .webmanifest
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
 
-  # Fichiers et dossiers qui existent (images, assets, sous-domaine api) : servis tels quels
+  # Fichiers et dossiers qui existent (images, assets, sw.js, sous-domaine api) : servis tels quels
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
@@ -22,10 +26,12 @@ DirectoryIndex index.html
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
   Header always set X-Frame-Options "DENY"
-  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: https: http://127.0.0.1:8000 http://localhost:8000; object-src 'self' blob:; frame-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 
-  # index.html jamais gardé en cache : chaque mise à jour du site est visible tout de suite
-  <FilesMatch "^index\.html$">
+  # index.html et le service worker jamais gardés en cache : chaque mise à jour arrive tout de suite
+  <FilesMatch "^(index\.html|sw\.js)$">
     Header set Cache-Control "no-cache, no-store, must-revalidate"
   </FilesMatch>
 </IfModule>
