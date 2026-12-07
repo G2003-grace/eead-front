@@ -112,7 +112,7 @@ export default function Fideles() {
 
       {msg && <p className="ok" role="status">{msg}</p>}
 
-      <div className="stats">
+      <div className="stats stats-ligne">
         <div className="card stat"><span>Fidèles enregistrés</span><b>{fideles.length}</b></div>
         <div className="card stat"><span>Membres (adhésion validée)</span><b>{membres}</b></div>
         <div className="card stat"><span>Départements</span><b>{DEPARTEMENTS.length}</b></div>

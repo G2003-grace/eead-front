@@ -89,7 +89,7 @@ export default function Collaborateurs() {
 
       {msg && <p className="ok" role="status">{msg}</p>}
 
-      <div className="stats">
+      <div className="stats stats-ligne">
         <div className="card stat"><span>Comptes</span><b>{liste.length}</b></div>
         <div className="card stat"><span>Comptes actifs</span><b>{liste.filter((c) => c.actif).length}</b></div>
         <div className="card stat"><span>Administrateurs</span><b>{liste.filter((c) => c.admin).length}</b></div>

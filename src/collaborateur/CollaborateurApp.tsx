@@ -72,7 +72,7 @@ export default function CollaborateurApp({ onDeconnexion }: { onDeconnexion: () 
   const nomPage = estFiche ? 'Fiche fidèle' : (itemActif?.label ?? 'Page introuvable')
 
   useEffect(() => {
-    document.title = `${nomPage} — EEAD La Bénédiction`
+    document.title = `${nomPage} — Bénédiction`
   }, [nomPage])
 
   const aller = (p: 'dimes' | 'offrandes') => {
@@ -85,7 +85,7 @@ export default function CollaborateurApp({ onDeconnexion }: { onDeconnexion: () 
       {menuOuvert && <div className="cb-side-backdrop" onClick={() => setMenuOuvert(false)} aria-hidden="true" />}
       <aside className={`cb-side ${menuOuvert ? 'ouvert' : ''}`}>
         <div className="cb-side-head">
-          <div className="cb-brand">EEAD La Bénédiction</div>
+          <div className="cb-brand">Bénédiction</div>
           <button className="cb-side-fermer" onClick={() => setMenuOuvert(false)} aria-label="Fermer le menu"><X size={20} /></button>
         </div>
         <nav>

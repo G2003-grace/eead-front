@@ -67,7 +67,7 @@ export default function BannierePwa() {
   return (
     <div className="pwa-ban no-print" role="region" aria-label="Installation de l'application">
       <div className="pwa-ban-txt">
-        <b>Installer EEAD Finances</b>
+        <b>Installer Bénédiction</b>
         <small>Accédez directement à l'application depuis votre écran d'accueil.</small>
       </div>
       <div className="pwa-ban-acts">

@@ -86,8 +86,8 @@ function EcranConnexion({ onSucces, onMotDePasseTemporaire }: {
   return (
     <div className="ac">
       <main className="ac-carte">
-        <h1>EEAD La Bénédiction</h1>
-        <p className="ac-sub">Choisissez votre espace pour vous connecter.</p>
+        <h1>Bénédiction</h1>
+        <p className="ac-sub">EEAD La Bénédiction — Choisissez votre espace pour vous connecter.</p>
 
         <div className="ac-onglets" role="tablist">
           <button type="button" role="tab" aria-selected={onglet === 'collaborateur'} className={onglet === 'collaborateur' ? 'on' : ''} onClick={() => choisir('collaborateur')}>Collaborateur</button>

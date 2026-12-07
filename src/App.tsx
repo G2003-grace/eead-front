@@ -92,7 +92,7 @@ export default function App() {
   const currentLabel = current?.label ?? 'Page introuvable'
 
   useEffect(() => {
-    document.title = `${currentLabel} — EEAD La Bénédiction`
+    document.title = `${currentLabel} — Bénédiction`
   }, [currentLabel])
 
   if (!profil) return null // la connexion se fait dans Racine
@@ -104,7 +104,7 @@ export default function App() {
       {menuOuvert && <div className="side-backdrop" onClick={() => setMenuOuvert(false)} aria-hidden="true" />}
       <aside className={`side ${menuOuvert ? 'ouvert' : ''}`}>
         <div className="side-head">
-          <div className="brand">EEAD La Bénédiction</div>
+          <div className="brand">Bénédiction</div>
           <button className="side-fermer" onClick={() => setMenuOuvert(false)} aria-label="Fermer le menu"><X size={20} /></button>
         </div>
         <nav>

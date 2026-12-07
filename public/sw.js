@@ -2,12 +2,11 @@
 // Met en cache uniquement les ressources statiques de l'interface.
 // Les requêtes /api/* (données financières) ne sont JAMAIS mises en cache.
 
-const CACHE_NOM = 'eead-shell-v1'
+const CACHE_NOM = 'eead-shell-v3'
 const RESSOURCES_INITIALES = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/pwa-icon.svg',
   '/logo.png',
 ]
 

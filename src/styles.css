@@ -561,9 +561,26 @@ table.plages tr.inactive td{color:#98a2b3}table.plages .r{text-align:right}
 .journal-nowrap{white-space:nowrap}
 .journal-desc{min-width:260px;line-height:1.45}
 .journal-table th{white-space:nowrap}
-.journal-tools{align-items:center}
-.journal-search{min-width:220px;flex:1 1 240px}
-.journal-date-input{flex:0 1 165px!important;min-width:145px}
+.card.tools.wrap.journal-tools{display:grid;grid-template-columns:minmax(180px,1.5fr) repeat(2,minmax(135px,1fr)) repeat(2,minmax(130px,.85fr));gap:12px;align-items:end;margin-bottom:16px}
+.journal-tools .journal-search,.journal-tools .journal-select{width:100%;min-width:0;flex:none}
+.journal-champ{margin-bottom:0;font-size:12.5px;color:var(--muted)}
+.journal-champ .journal-date-input{background:#fff;border:1px solid var(--ligne);width:100%;min-width:0;flex:none}
+@media(max-width:960px){
+  .card.tools.wrap.journal-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .journal-tools .journal-search{grid-column:1 / -1}
+}
+@media(max-width:640px){
+  .card.tools.wrap.journal-tools{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .journal-tools .journal-search,.journal-tools .journal-select{grid-column:1 / -1}
+}
+.stats.stats-ligne{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+@media(max-width:640px){
+  .stats.stats-ligne{gap:6px!important}
+  .stats.stats-ligne .stat{padding:10px 8px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+  .stats.stats-ligne .stat span{font-size:10px;line-height:1.2;white-space:normal;overflow:visible;text-overflow:clip;margin-bottom:4px}
+  .stats.stats-ligne .stat b{font-size:clamp(13px,3.6vw,18px)!important;line-height:1.15;word-break:break-word}
+  .stats.stats-ligne .stat small{font-size:9.5px;margin-top:4px;line-height:1.2}
+}
 .pager-btns{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 .pager-btns button{margin-left:0}
 .pager-dots{padding:0 6px;color:var(--muted);user-select:none}
