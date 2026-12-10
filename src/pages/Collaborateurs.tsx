@@ -8,7 +8,7 @@ import IdentifiantsModal from '../components/IdentifiantsModal'
 import type { Action, Collaborateur, Module, Perms } from '../lib/types'
 import { confirmer } from '../lib/dialogue'
 
-const LABEL: Record<Module, string> = { dimes: 'Dîmes', offrandes: 'Offrandes', dons: 'Dons', fideles: 'Fidèles', rapports: 'Rapports', depenses: 'Dépenses' }
+const LABEL: Record<Module, string> = { dimes: 'Dîmes', offrandes: 'Offrandes', dons: 'Dons', fideles: 'Fidèles', rapports: 'Rapports', depenses: 'Dépenses', membres: 'Membres' }
 // « Suppr. » des maquettes est remplacé par « Annuler avec motif » (§3.3)
 const ACTION_LABEL: Record<Action, string> = { voir: 'Voir', ajouter: 'Ajouter', modifier: 'Modifier', annuler: 'Annuler avec motif' }
 const initiales = (c: Collaborateur): string => (c.prenom[0] + c.nom[0]).toUpperCase()
@@ -140,7 +140,7 @@ export default function Collaborateurs() {
               </tbody>
             </table>
           </div>
-          <p className="note">Collaborateurs, Journal d'activité et Paramètres restent réservés au pasteur, ainsi que la suppression des dépenses (—).</p>
+          <p className="note">Collaborateurs, Journal d'activité et Paramètres restent réservés au pasteur, ainsi que la suppression des dépenses et la consultation de la base des membres (—). « Membres : Ajouter » permet seulement d'ajouter un membre, sans voir la liste.</p>
           <div className="btns">
             <button className="btn" onClick={() => void enregistrer()} disabled={!sel}>Enregistrer les modifications</button>
             <button className="ghost" onClick={() => void reinitialiser()} disabled={!sel}>Réinitialiser le mot de passe</button>

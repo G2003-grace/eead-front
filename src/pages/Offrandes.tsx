@@ -79,12 +79,13 @@ export default function Offrandes() {
           ['EEAD La Bénédiction — Offrandes et dons'],
           [filtreInfos],
           [],
-          ['Date', 'Catégorie', 'Précision', 'Mode de paiement', 'Notes / libellé', 'Statut', 'Montant (FCFA)'],
+          ['Date', 'Catégorie', 'Précision', 'Mode de paiement', 'Référence', 'Notes / libellé', 'Statut', 'Montant (FCFA)'],
           ...liste.map((o) => [
             o.date,
             o.categorie,
             o.detail,
             o.mode,
+            o.reference ?? '',
             o.note,
             o.annulee ? `Annulée${o.motifAnnulation ? ` (${o.motifAnnulation})` : ''}` : 'Valide',
             o.montant,
@@ -119,7 +120,7 @@ export default function Offrandes() {
           jour(o.date),
           o.categorie,
           o.detail || '-',
-          o.mode,
+          o.reference ? `${o.mode} (réf. ${o.reference})` : o.mode,
           o.note || '-',
           o.annulee ? 'Annulée' : 'Valide',
           o.montant,
@@ -194,7 +195,7 @@ export default function Offrandes() {
       <div className="card nopad">
         <div className="scroll">
           <table>
-            <thead><tr><th>Date</th><th>Catégorie / précision</th><th className="r">Montant</th><th>Mode de paiement</th><th>Notes / libellé</th><th className="no-print">Actions</th></tr></thead>
+            <thead><tr><th>Date</th><th>Catégorie / précision</th><th className="r">Montant</th><th>Mode de paiement</th><th>Référence</th><th>Notes / libellé</th><th className="no-print">Actions</th></tr></thead>
             <tbody>
               {vue.map((o) => (
                 <tr key={o.id} className={o.annulee ? 'annulee' : ''}>
@@ -202,6 +203,7 @@ export default function Offrandes() {
                   <td><b>{o.categorie}</b><small>{o.detail}</small></td>
                   <td className="r tot">{fcfa(o.montant)}</td>
                   <td><span className={o.mode === 'Virement bancaire' ? 'tag role' : 'tag'}>{o.mode}</span></td>
+                  <td className="mono">{o.reference || '—'}</td>
                   <td>{o.note}{o.annulee && <small> — Annulée{o.motifAnnulation ? ` (motif : ${o.motifAnnulation})` : ''}</small>}</td>
                   <td className="acts no-print">
                     {can('offrandes', 'modifier') && !o.annulee && (
@@ -213,7 +215,7 @@ export default function Offrandes() {
                   </td>
                 </tr>
               ))}
-              {!vue.length && <tr><td colSpan={6} className="vide">Aucune offrande ne correspond à ces filtres.</td></tr>}
+              {!vue.length && <tr><td colSpan={7} className="vide">Aucune offrande ne correspond à ces filtres.</td></tr>}
             </tbody>
           </table>
         </div>

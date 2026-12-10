@@ -14,12 +14,13 @@ const PAGE = 20
 const MODULES: { id: Module; label: string }[] = [
   { id: 'dimes', label: 'Dîmes' }, { id: 'offrandes', label: 'Offrandes' }, { id: 'dons', label: 'Dons' },
   { id: 'fideles', label: 'Fidèles' }, { id: 'rapports', label: 'Rapports' }, { id: 'depenses', label: 'Dépenses' },
+  { id: 'membres', label: 'Membres' },
 ]
 const ACTIONS: { id: Action; label: string }[] = [
   { id: 'voir', label: 'Voir' }, { id: 'ajouter', label: 'Ajouter' }, { id: 'modifier', label: 'Modifier' }, { id: 'annuler', label: 'Annuler' },
 ]
 const TYPES: TypeActionC[] = ['Connexion', 'Ajout', 'Modification', 'Annulation', 'Clôture', 'Autre']
-const MODS: ModuleActionC[] = ['Session', 'Dîmes', 'Offrandes', 'Fidèles', 'Comptes']
+const MODS: ModuleActionC[] = ['Session', 'Dîmes', 'Offrandes', 'Fidèles', 'Membres', 'Comptes']
 const CLASSE: Record<TypeActionC, string> = { Connexion: 'cb-tag gris', Ajout: 'cb-tag vert', Modification: 'cb-tag orange', Annulation: 'cb-tag rouge', Clôture: 'cb-tag', Autre: 'cb-tag gris' }
 
 // Page « Mon profil » : identité, rôle, permissions accordées par le pasteur et historique de ses propres actions

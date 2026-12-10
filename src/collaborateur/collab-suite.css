@@ -100,3 +100,13 @@
 .cb-registre th.r,.cb-registre td.r{min-width:96px}
 
 .cb-aide p{color:var(--m);font-size:13px;margin:6px 0 0;line-height:1.5}
+
+/* ---- Ajout d'un membre par un collaborateur autorisé ---- */
+.membre-form .membre-section{margin:16px 0 10px;font-size:14px;color:var(--bd)}
+.membre-form .membre-section:first-of-type{margin-top:0}
+.membre-form .cb-duo{margin-bottom:0}
+.membre-form input,.membre-form select{width:100%;box-sizing:border-box}
+.membre-actions{justify-content:flex-end;margin-top:16px}
+.membre-confirmation{display:flex;align-items:center;gap:16px;flex-wrap:wrap;color:#0a7a45}
+.membre-confirmation>div{flex:1;min-width:200px;color:var(--t)}
+@media(max-width:600px){.membre-form .cb-duo{grid-template-columns:1fr}}

@@ -113,19 +113,19 @@ export default function OffrandesC({ offrandes, recharger }: Props) {
             <div className="cb-mini"><small>TOTAL DE LA PÉRIODE</small><b>{num(total)}</b><small>FCFA</small></div></div>
           <div className="cb-card nopad">
             <div className="cb-scroll"><table>
-              <thead><tr><th>Date &amp; heure</th><th>Catégorie</th><th className="r">Montant en FCFA</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Date &amp; heure</th><th>Catégorie</th><th>Mode</th><th>Référence</th><th className="r">Montant en FCFA</th><th>Actions</th></tr></thead>
               <tbody>{vue.map((o) => {
                 const cat = o.categorie || o.seance
                 return (
-                  <tr key={o.id}><td><b>{dateCourte(o.date)}</b><small>à {o.heure}</small></td><td><span className="cb-tag">{cat}</span>{o.seance && o.seance !== cat && <small>{o.seance}</small>}</td><td className="r"><b className="bleu">{num(o.montant)}</b> FCFA</td>
+                  <tr key={o.id}><td><b>{dateCourte(o.date)}</b><small>à {o.heure}</small></td><td><span className="cb-tag">{cat}</span>{o.seance && o.seance !== cat && <small>{o.seance}</small>}</td><td>{o.mode ?? 'Espèces'}</td><td><code>{o.reference || '—'}</code></td><td className="r"><b className="bleu">{num(o.montant)}</b> FCFA</td>
                     <td><button className="cb-ic" aria-label="Imprimer le reçu" title="Imprimer le reçu" onClick={() => recu(o)}><Printer size={16} aria-hidden="true" /></button><BoutonAutorise autorise={can('offrandes', 'modifier')} className="cb-ic" label="Modifier le montant" onClick={() => void modifier(o)}><Pencil size={16} aria-hidden="true" /></BoutonAutorise></td></tr>
                 )
               })}
-                {!vue.length && <tr><td colSpan={4} className="cb-vide">Aucune offrande pour ce mois.</td></tr>}</tbody></table></div>
+                {!vue.length && <tr><td colSpan={6} className="cb-vide">Aucune offrande pour ce mois.</td></tr>}</tbody></table></div>
             <Pager page={page} pages={pages} onPage={setPage} texte={`Affichage de ${liste.length ? (page - 1) * PAGE + 1 : 0} à ${Math.min(page * PAGE, liste.length)} sur ${liste.length} enregistrements`} />
           </div>
           <div className="cb-card cb-row"><div><b>Validation du livre de caisse</b><p className="cb-sub">Les collectes sont consolidées et transmises en temps réel au Conseil des Diacres.</p></div>
-            <button className="cb-btn clair" onClick={() => telechargerCsv(`offrandes-${mois}.csv`, [['Date', 'Heure', 'Catégorie', 'Précision / Séance', 'Montant (FCFA)', 'Reçu'], ...liste.map((o) => [o.date, o.heure, o.categorie || o.seance, o.seance !== (o.categorie || o.seance) ? o.seance : '', o.montant, o.recu])])}>Exporter CSV</button></div>
+            <button className="cb-btn clair" onClick={() => telechargerCsv(`offrandes-${mois}.csv`, [['Date', 'Heure', 'Catégorie', 'Précision / Séance', 'Mode', 'Référence', 'Montant (FCFA)', 'Reçu'], ...liste.map((o) => [o.date, o.heure, o.categorie || o.seance, o.seance !== (o.categorie || o.seance) ? o.seance : '', o.mode ?? '', o.reference ?? '', o.montant, o.recu])])}>Exporter CSV</button></div>
         </div> : <AccesRefuse quoi="à la consultation des offrandes" />}
       </div>
     </div>

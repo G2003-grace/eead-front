@@ -137,6 +137,13 @@ export default function VersementForm({ membres, onClose, onSaved }: Props) {
             {MODES.map((m) => <option key={m}>{m}</option>)}
           </select>
         </label>
+        {v.mode && v.mode !== 'Espèces' && (
+          <label className="champ">Référence de la transaction (facultatif)
+            <input type="text" maxLength={100} value={v.reference ?? ''} autoComplete="off"
+              placeholder={v.mode === 'Mobile Money' ? 'Ex : ID de la transaction MoMo' : 'Ex : référence du virement'}
+              onChange={(e) => maj('reference', e.target.value)} />
+          </label>
+        )}
 
         {err.general && <p className="err" role="alert">{err.general}</p>}
         <div className="actions">

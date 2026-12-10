@@ -52,7 +52,11 @@ export function messageHorsLigne(): string {
 }
 
 type Query = Record<string, string | number | boolean | undefined | null>
-interface Options { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; query?: Query }
+interface Options {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; query?: Query
+  /** Le formulaire affiche lui-même l'erreur : pas de bannière rouge en double en bas de l'écran. */
+  sansBanniereErreur?: boolean
+}
 
 // Les connexions / déconnexions n'affichent pas le message « ✓ Enregistré »
 const SANS_MESSAGE = ['/auth/login', '/auth/logout']
@@ -72,7 +76,7 @@ export async function api<T>(chemin: string, options: Options = {}): Promise<T> 
     return r
   } catch (e) {
     // Connexion / déconnexion : l'erreur est déjà affichée sous le formulaire, pas de bannière en double
-    if (ecriture && e instanceof ApiError && !SANS_MESSAGE.includes(chemin)) notifier(false, e.message)
+    if (ecriture && e instanceof ApiError && !options.sansBanniereErreur && !SANS_MESSAGE.includes(chemin)) notifier(false, e.message)
     throw e
   }
 }
@@ -165,7 +169,7 @@ export async function telecharger(chemin: string, method: 'GET' | 'POST' = 'GET'
 }
 
 /** Envoie un fichier (formulaire multipart) ; mêmes messages / sons que api(). */
-export async function envoyerFichier<T>(chemin: string, champ: string, fichier: File): Promise<T> {
+export async function envoyerFichier<T>(chemin: string, champ: string, fichier: File, options: { sansBanniereErreur?: boolean } = {}): Promise<T> {
   const donnees = new FormData()
   donnees.append(champ, fichier)
   let rep: Response
@@ -175,12 +179,14 @@ export async function envoyerFichier<T>(chemin: string, champ: string, fichier: 
     const e = new ApiError(0, navigator.onLine === false
       ? messageHorsLigne()
       : "Impossible d'envoyer le fichier : vérifiez votre connexion Internet puis réessayez.")
-    notifier(false, e.message); throw e
+    if (!options.sansBanniereErreur) notifier(false, e.message)
+    throw e
   }
   const j = await rep.json().catch(() => ({})) as { message?: string; errors?: Record<string, string[]> }
   if (!rep.ok) {
     const e = new ApiError(rep.status, (j.errors ? Object.values(j.errors)[0]?.[0] : undefined) ?? j.message ?? `Erreur du serveur (${rep.status}).`)
-    notifier(false, e.message); throw e
+    if (!options.sansBanniereErreur) notifier(false, e.message)
+    throw e
   }
   notifier(true, 'Fichier joint')
   window.dispatchEvent(new Event(EVT_DONNEES_MODIFIEES))

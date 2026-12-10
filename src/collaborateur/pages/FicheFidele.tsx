@@ -20,6 +20,7 @@ export default function FicheFidele({ id, fideles, dimes, clotures, recharger, r
   const [qr, setQr] = useState('')
   const [montant, setMontant] = useState(50000)
   const [mode, setMode] = useState<Mode>('Mobile Money')
+  const [reference, setReference] = useState('')
   const [culte, setCulte] = useState(SEANCES[0])
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
@@ -32,13 +33,13 @@ export default function FicheFidele({ id, fideles, dimes, clotures, recharger, r
   const annees = [...new Set([courant, ...siennes.map((d) => d.date.slice(0, 4))])].sort().reverse()
   const delAnnee = siennes.filter((d) => d.date.slice(0, 4) === annee)
   const nbCultes = new Set(delAnnee.map((d) => d.date)).size
-  const lignes = delAnnee.filter((d) => (!mois || d.date.slice(5, 7) === mois) && `${d.recu} ${d.culte} ${d.date}`.toLowerCase().includes(qr.toLowerCase()))
+  const lignes = delAnnee.filter((d) => (!mois || d.date.slice(5, 7) === mois) && `${d.recu} ${d.culte} ${d.date} ${d.reference ?? ''}`.toLowerCase().includes(qr.toLowerCase()))
   const cumul = delAnnee.reduce((s, d) => s + d.montant, 0)
   const dernier = siennes[0]
   const depuis = `${MOIS[Number(f.membreDepuis.slice(5, 7)) - 1] ?? ''} ${f.membreDepuis.slice(0, 4)}`
 
   const recu = (d: Dime, fenetre?: Window | null) => imprimerRecu({ numero: d.recu, titre: 'Reçu de dîme', montant: d.montant, date: d.date,
-    lignes: [`Fidèle : ${f.nom} ${f.prenom}`, `Carnet : ${f.carnet}`, `Culte : ${d.culte}`, `Mode : ${d.mode}`] }, fenetre)
+    lignes: [`Fidèle : ${f.nom} ${f.prenom}`, `Carnet : ${f.carnet}`, `Culte : ${d.culte}`, `Mode : ${d.mode}`, ...(d.reference ? [`Référence : ${d.reference}`] : [])] }, fenetre)
   const cloturee = clotures.includes(date)
   const valider = async () => {
     setMsg('')
@@ -46,9 +47,9 @@ export default function FicheFidele({ id, fideles, dimes, clotures, recharger, r
     if (cloturee) return setErr('La caisse de cette séance est clôturée : choisissez une autre date de collecte.')
     const fenetre = ouvrirFenetreRecu() // ouverte avant l'attente pour ne pas être bloquée
     try {
-      const d = await addDime({ fideleId: id, date, montant, mode, culte })
+      const d = await addDime({ fideleId: id, date, montant, mode, reference, culte })
       await recharger()
-      setErr(''); setMsg(`Dîme de ${fcfa(montant)} enregistrée (reçu ${d.recu}).`)
+      setErr(''); setMsg(`Dîme de ${fcfa(montant)} enregistrée (reçu ${d.recu}).`); setReference('')
       recu(d, fenetre)
     } catch (e) {
       fenetre?.close()
@@ -78,13 +79,13 @@ export default function FicheFidele({ id, fideles, dimes, clotures, recharger, r
             <div className="cb-tools">
               <label className="cb-champ">Exercice annuel<select value={annee} onChange={(e) => { setAnnee(e.target.value); setMois('') }}>{annees.map((a) => <option key={a} value={a}>{a === courant ? `Année ${a} (en cours)` : `Année ${a}`}</option>)}</select></label>
               <label className="cb-champ">Période / mois<select value={mois} onChange={(e) => setMois(e.target.value)}><option value="">Tous les mois ({nbCultes} cultes)</option>{MOIS.map((m, i) => <option key={m} value={String(i + 1).padStart(2, '0')}>{m}</option>)}</select></label>
-              <label className="cb-champ">Recherche de reçu<input value={qr} placeholder="N° reçu, culte…" onChange={(e) => setQr(e.target.value)} /></label>
+              <label className="cb-champ">Recherche de reçu<input value={qr} placeholder="N° reçu, culte, référence…" onChange={(e) => setQr(e.target.value)} /></label>
             </div>
             <div className="cb-scroll haut"><table>
-              <thead><tr><th>Date du culte</th><th>Culte / événement</th><th className="r">Montant</th><th>Action</th></tr></thead>
-              <tbody>{lignes.map((d) => <tr key={d.id}><td>{dateCourte(d.date)}</td><td>{d.culte}</td><td className="r"><b>{num(d.montant)} FCFA</b></td>
+              <thead><tr><th>Date du culte</th><th>Culte / événement</th><th>Mode</th><th>Référence</th><th className="r">Montant</th><th>Action</th></tr></thead>
+              <tbody>{lignes.map((d) => <tr key={d.id}><td>{dateCourte(d.date)}</td><td>{d.culte}</td><td>{d.mode}</td><td><code>{d.reference || '—'}</code></td><td className="r"><b>{num(d.montant)} FCFA</b></td>
                 <td><button className="cb-ic" aria-label={`Imprimer le reçu ${d.recu}`} title={d.recu} onClick={() => recu(d)}><ReceiptText size={16} aria-hidden="true" /></button></td></tr>)}
-                {!lignes.length && <tr><td colSpan={4} className="cb-vide">Aucun versement pour ces critères.</td></tr>}</tbody></table></div>
+                {!lignes.length && <tr><td colSpan={6} className="cb-vide">Aucun versement pour ces critères.</td></tr>}</tbody></table></div>
           </div>
           <div className="cb-card cb-row cb-total"><span>Total versé sur l'exercice sélectionné ({annee}) :</span><div><strong>{num(cumul)}</strong> FCFA</div></div>
         </div> : <AccesRefuse quoi="aux dîmes de ce fidèle" />}
@@ -98,6 +99,8 @@ export default function FicheFidele({ id, fideles, dimes, clotures, recharger, r
                 <span className="cb-montant"><input ref={saisie} inputMode="numeric" value={montant ? num(montant) : ''} onChange={(e) => setMontant(Number(e.target.value.replace(/\D/g, '')))} /><i>FCFA</i></span></label>
               <div className="cb-chips">Suggestions habituelles{SUGGESTIONS.map((s) => <button key={s} className={montant === s ? 'on' : ''} onClick={() => setMontant(s)}>{num(s)}</button>)}</div>
               <div className="cb-chips" role="group" aria-label="Canal de réception">Canal de réception{CANAUX.map((c) => <button key={c.label} className={mode === c.mode ? 'on' : ''} onClick={() => setMode(c.mode)}>{c.label}</button>)}</div>
+              {mode !== 'Espèces' && <label className="cb-champ">Référence de la transaction (facultatif)
+                <input value={reference} maxLength={100} autoComplete="off" placeholder={mode === 'Mobile Money' ? 'Ex : ID de la transaction MoMo' : 'Ex : référence du virement'} onChange={(e) => setReference(e.target.value)} /></label>}
               <label className="cb-champ">Date de collecte<input type="date" value={date} onChange={(e) => { if (e.target.value) { setDate(e.target.value); setErr('') } }} /></label>
               {cloturee && <p className="cb-info" role="status">Caisse clôturée pour cette date : saisie impossible.</p>}
               <label className="cb-champ">Culte de rattachement<select value={culte} onChange={(e) => setCulte(e.target.value)}>{SEANCES.map((s) => <option key={s}>{s}</option>)}</select></label>

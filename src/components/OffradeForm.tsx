@@ -35,6 +35,7 @@ export default function OffradeForm({ offrande, onClose, onSaved }: Props) {
       detail: offrande.detail,
       montant: offrande.montant,
       mode: offrande.mode,
+      reference: offrande.reference ?? '',
       note: offrande.note,
     }
   })
@@ -122,6 +123,14 @@ export default function OffradeForm({ offrande, onClose, onSaved }: Props) {
             {err.mode && <small className="err" role="alert">{err.mode}</small>}
           </label>
         </div>
+
+        {v.mode !== 'Espèces' && (
+          <label className="champ">Référence de la transaction (facultatif)
+            <input type="text" maxLength={100} value={v.reference ?? ''} autoComplete="off"
+              placeholder={v.mode === 'Mobile Money' ? 'Ex : ID de la transaction MoMo' : 'Ex : référence du virement'}
+              onChange={(e) => maj('reference', e.target.value)} />
+          </label>
+        )}
 
         {estAutre && (
           <label className={err.autreCategorie ? 'champ erreur' : 'champ'}>Préciser la catégorie *
