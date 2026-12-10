@@ -1101,8 +1101,6 @@ export async function telechargerModeleImportFideles(): Promise<void> {
       nom: 'Fidèles',
       lignes: [
         ['N° de carnet', 'Nom', 'Prénom', 'Téléphone', 'Département', 'Statut', 'Sexe', 'Email', 'Adresse', 'Quartier', "Date d'adhésion", 'Baptisé', 'Note pastorale'],
-        ['A0120', 'KOUAMÉ', 'Jean-Luc', '+229 01 97 11 22 33', 'Homme', 'Membre', 'M', 'jean.kouame@exemple.org', 'Rue 12', 'Akassato', '2026-01-15', 'Oui', ''],
-        ['A0121', 'YAO', 'Marie-Claire', '+229 01 96 44 55 66', 'Femme', 'Membre', 'F', '', '', 'Calavi', '2026-02-01', 'Oui', 'Chorale'],
       ],
     },
     {

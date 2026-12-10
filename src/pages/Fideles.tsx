@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Pencil, Upload } from 'lucide-react'
+import { Download, Pencil, Upload } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { classeDepartement, DEPARTEMENTS, departementDe, fcfa, NON_CLASSE } from '../lib/config'
 import { getFideles, importerFideles, updateFidele } from '../lib/api'
 import { notifier } from '../lib/dialogue'
 import FideleForm from '../components/FideleForm'
 import ImportFidelesModal from '../components/ImportFidelesModal'
+import { telechargerModeleImportFideles } from '../lib/importFideles'
 import Pager from '../components/Pager'
 import type { Fidele } from '../lib/types'
 
@@ -102,6 +103,9 @@ export default function Fideles() {
         </div>
         {can('fideles', 'ajouter') && (
           <div className="btns">
+            <button className="ghost avec-icone" onClick={() => void telechargerModeleImportFideles()}>
+              <Download size={16} aria-hidden="true" />Modèle Excel
+            </button>
             <button className="ghost avec-icone" onClick={() => { setMsg(''); setImportOuvert(true) }}>
               <Upload size={16} aria-hidden="true" />Importer
             </button>

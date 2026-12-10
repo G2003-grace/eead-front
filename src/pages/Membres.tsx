@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Camera, Download, Lock, Pencil, Trash2, Upload } from 'lucide-react'
+import { Camera, Download, Pencil, Trash2, Upload } from 'lucide-react'
 import {
   ajouterMembre, clesDoublon, dateFr, deposerPhoto, estBaptise, exporterMembresExcel, exporterMembresPdf, getMembres,
   initialesMembre, modifierMembre, retirerPhoto, supprimerMembre, telechargerModeleMembres, urlPhoto,
@@ -121,7 +121,6 @@ export default function Membres() {
       <div className="head">
         <div>
           <h1>Base des membres</h1>
-          <p className="sub"><Lock size={13} aria-hidden="true" className="membre-cadenas" />Page réservée au pasteur. Les membres sont séparés des fidèles.</p>
         </div>
         <div className="btns">
           <button className="ghost avec-icone" onClick={() => void telechargerModeleMembres()}><Download size={16} aria-hidden="true" />Modèle Excel</button>

@@ -5,10 +5,11 @@ import { dateCourte, num } from '../util'
 import Pager from '../../components/Pager'
 import FormFidele from './FormFidele'
 import ImportFidelesModal from '../../components/ImportFidelesModal'
+import { telechargerModeleImportFideles } from '../../lib/importFideles'
 import { AccesRefuse, BoutonAutorise } from '../Acces'
 
 import type { Dime, FideleC } from '../types'
-import { Pencil, Upload } from 'lucide-react'
+import { Download, Pencil, Upload } from 'lucide-react'
 
 interface Props { fideles: FideleC[]; dimes: Dime[]; recharger: () => Promise<void>; ouvrirFiche: (id: string) => void }
 const PAGE = 20
@@ -61,6 +62,7 @@ export default function ListeFideles({ fideles, dimes, recharger, ouvrirFiche }:
       <div className="cb-head">
         <div><h1>Fidèles</h1><p className="cb-sub">Liste des membres enregistrés.</p></div>
         <div className="cb-btns">
+          <BoutonAutorise autorise={can('fideles', 'ajouter')} className="cb-btn clair avec-icone" onClick={() => void telechargerModeleImportFideles()}><Download size={16} aria-hidden="true" />Modèle Excel</BoutonAutorise>
           <BoutonAutorise autorise={can('fideles', 'ajouter')} className="cb-btn clair avec-icone" onClick={() => { setMsg(''); setImportOuvert(true) }}><Upload size={16} aria-hidden="true" />Importer</BoutonAutorise>
           <BoutonAutorise autorise={can('fideles', 'ajouter')} onClick={() => { setMsg(''); setAjout(true) }}>+ Ajouter un fidèle</BoutonAutorise>
         </div>
@@ -77,6 +79,7 @@ export default function ListeFideles({ fideles, dimes, recharger, ouvrirFiche }:
       <div className="cb-head">
         <div><h1>Fidèles</h1><p className="cb-sub">Consultez la liste des membres enregistrés et accédez à leur carnet de dîmes.</p></div>
         <div className="cb-btns">
+          <BoutonAutorise autorise={can('fideles', 'ajouter')} className="cb-btn clair avec-icone" onClick={() => void telechargerModeleImportFideles()}><Download size={16} aria-hidden="true" />Modèle Excel</BoutonAutorise>
           <BoutonAutorise autorise={can('fideles', 'ajouter')} className="cb-btn clair avec-icone" onClick={() => { setMsg(''); setImportOuvert(true) }}><Upload size={16} aria-hidden="true" />Importer</BoutonAutorise>
           <BoutonAutorise autorise={can('fideles', 'ajouter')} onClick={() => { setMsg(''); setAjout(true) }}>+ Ajouter un fidèle</BoutonAutorise>
         </div>

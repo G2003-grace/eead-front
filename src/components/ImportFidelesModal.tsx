@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Upload } from 'lucide-react'
-import { lireFichierFideles } from '../lib/importFideles'
+import { Download, Upload } from 'lucide-react'
+import { lireFichierFideles, telechargerModeleImportFideles } from '../lib/importFideles'
 import type { FideleImportPayload, ResultatAnalyseImport } from '../lib/importFideles'
 
 interface Props {
@@ -90,6 +90,9 @@ export default function ImportFidelesModal({ carnetsExistants, onImport, onClose
             <span>{nomFichier || 'Choisir un fichier (.xlsx ou .csv)…'}</span>
             <input type="file" accept=".xlsx,.csv" onChange={(e) => void choisirFichier(e.target.files?.[0] ?? null)} disabled={envoi} />
           </label>
+          <button type="button" className="ghost avec-icone" onClick={() => void telechargerModeleImportFideles()} disabled={envoi}>
+            <Download size={16} aria-hidden="true" />Modèle vide
+          </button>
         </div>
 
         {lecture && <p className="note">Lecture et vérification du fichier en cours…</p>}
