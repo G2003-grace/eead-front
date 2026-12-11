@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { telechargerCsv } from '../../lib/export'
+import { exporterDimesExcelParDepartement } from '../../lib/export'
 import { notifier } from '../../lib/dialogue'
 import Pager from '../../components/Pager'
 import { can, modifierFideleChampC } from '../collabApi'
@@ -90,7 +90,27 @@ export default function RegistreAnnuel({ fideles, dimes, recharger, onOuvrirMois
         <h1>Registre annuel des dîmes</h1>
         <div className="cb-btns">
           <div className="cb-annee"><button aria-label="Année précédente" onClick={() => setAnnee(annee - 1)}>‹</button><b>Année {annee}</b><button aria-label="Année suivante" onClick={() => setAnnee(annee + 1)}>›</button></div>
-          <button className="cb-btn clair" onClick={() => telechargerCsv(`registre-annuel-${annee}.csv`, [['N° carnet', 'Nom', 'Prénom', ...MOIS_COURTS, 'Total (FCFA)'], ...filtrees.map((l) => [l.f.carnet, l.f.nom, l.f.prenom, ...l.v, l.total]), ['TOTAL CONSOLIDÉ', '', '', ...totauxMois, totalFiltre]])}>Exporter Excel / CSV</button>
+          <button
+            className="cb-btn clair"
+            onClick={() => {
+              exporterDimesExcelParDepartement({
+                nomFichier: `registre-annuel-${annee}.xlsx`,
+                periode: `Année ${annee} (Vue annuelle)`,
+                recherche: q.trim() || undefined,
+                colonnes: MOIS_COURTS,
+                lignes: filtrees.map((l) => ({
+                  carnet: l.f.carnet,
+                  nom: l.f.nom,
+                  prenom: l.f.prenom,
+                  departement: l.f.departement,
+                  valeurs: l.v,
+                  total: l.total,
+                })),
+              }).catch(() => notifier(false, 'Erreur lors de l’export Excel.'))
+            }}
+          >
+            Exporter Excel
+          </button>
         </div>
       </div>
       <p className="cb-sub">Dernière consolidation : Aujourd'hui à {consolide}</p>

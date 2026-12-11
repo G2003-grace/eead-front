@@ -1,6 +1,7 @@
 import type { Worksheet } from 'exceljs'
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { DEPARTEMENTS, departementDe, libelleDepartement, NON_CLASSE } from './config'
 
 // Excel exécute une cellule qui commence par = + - @ : on la neutralise (protection contre l'injection de formule).
 // Les nombres (montants négatifs compris) ne sont pas concernés.
@@ -26,7 +27,7 @@ function telechargerCsvBrut(nom: string, lignes: (string | number)[][]): void {
 
 const estVide = (r: (string | number)[]): boolean => r.length === 0 || r.every((c) => String(c).trim() === '')
 const estTotal = (r: (string | number)[]): boolean =>
-  !estVide(r) && r.some((c, idx) => idx < 5 && /^\s*(TOTAL|Σ\s*TOTAL)/i.test(String(c)))
+  !estVide(r) && r.some((c, idx) => idx < 5 && /^\s*(TOTAUX|TOTAL|Σ\s*TOTAL)/i.test(String(c)))
 
 function remplirFeuilleExcel(ws: Worksheet, lignes: (string | number)[][]): void {
   const maxCols = Math.max(1, ...lignes.map((l) => l.length))
@@ -56,7 +57,7 @@ function remplirFeuilleExcel(ws: Worksheet, lignes: (string | number)[][]): void
   )
 
   // Calcule la largeur optimale de chaque colonne sans être faussée par les titres ou labels TOTAL fusionnés
-  const largeurs = Array.from({ length: maxCols }, () => 10)
+  const largeurs = Array.from({ length: maxCols }, () => 11)
   lignes.forEach((r, i) => {
     if (types[i] === 'vide' || types[i] === 'titre' || types[i] === 'meta') return
     const estTotalFusionne = types[i] === 'total' && r.length > 2 && String(r[1] ?? '') === ''
@@ -66,11 +67,11 @@ function remplirFeuilleExcel(ws: Worksheet, lignes: (string | number)[][]): void
         ? new Intl.NumberFormat('fr-FR').format(val)
         : String(val ?? '')
       const len = txt.split('\n').reduce((m, line) => Math.max(m, line.length), 0)
-      largeurs[c] = Math.max(largeurs[c], len + (types[i] === 'entete' ? 4 : 3))
+      largeurs[c] = Math.max(largeurs[c], Math.ceil(len * 1.15) + (types[i] === 'entete' ? 5 : 4))
     })
   })
   largeurs.forEach((w, idx) => {
-    ws.getColumn(idx + 1).width = Math.min(Math.max(w, 10), 48)
+    ws.getColumn(idx + 1).width = Math.min(Math.max(w, 11), 56)
   })
 
   const bordureFine = { style: 'thin' as const, color: { argb: 'FFD0D5DD' } }
@@ -82,7 +83,7 @@ function remplirFeuilleExcel(ws: Worksheet, lignes: (string | number)[][]): void
     const row = ws.addRow(t === 'vide' ? [] : r)
 
     if (t === 'vide') {
-      row.height = 10
+      row.height = 12
       compteurDonnees = 0
       return
     }
@@ -92,11 +93,11 @@ function remplirFeuilleExcel(ws: Worksheet, lignes: (string | number)[][]): void
       if (r.length === 1 && maxCols > 1) {
         ws.mergeCells(row.number, 1, row.number, maxCols)
       }
-      row.height = t === 'titre' ? 24 : 20
+      row.height = t === 'titre' ? 28 : 23
       row.eachCell((cell) => {
         cell.font = t === 'titre'
-          ? { name: 'Calibri', size: 13, bold: true, color: { argb: 'FF0B4A8F' } }
-          : { name: 'Calibri', size: 10, bold: r.length === 1 && i > 0, color: { argb: r.length === 1 && i > 0 ? 'FF1B2430' : 'FF475467' } }
+          ? { name: 'Calibri', size: 15, bold: true, color: { argb: 'FF0B4A8F' } }
+          : { name: 'Calibri', size: 11.5, bold: r.length === 1 && i > 0, color: { argb: r.length === 1 && i > 0 ? 'FF1B2430' : 'FF475467' } }
         cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true }
         if (r.length === 1 && i > 2) {
           cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF4FB' } }
@@ -107,11 +108,11 @@ function remplirFeuilleExcel(ws: Worksheet, lignes: (string | number)[][]): void
 
     if (t === 'entete') {
       compteurDonnees = 0
-      row.height = 26
+      row.height = 30
       for (let c = 1; c <= r.length; c++) {
         const cell = row.getCell(c)
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B4A8F' } }
-        cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } }
+        cell.font = { name: 'Calibri', size: 12, bold: true, color: { argb: 'FFFFFFFF' } }
         cell.alignment = { vertical: 'middle', horizontal: colNumerique[c - 1] ? 'right' : 'left', wrapText: true }
         cell.border = { top: bordureFine, left: bordureFine, bottom: bordureFine, right: bordureFine }
       }
@@ -120,13 +121,13 @@ function remplirFeuilleExcel(ws: Worksheet, lignes: (string | number)[][]): void
 
     if (t === 'total') {
       compteurDonnees = 0
-      row.height = 22
+      row.height = 26
       const nbColsLigne = Math.max(r.length, maxCols)
       for (let c = 1; c <= nbColsLigne; c++) {
         if (c > r.length && r.length < maxCols) break
         const cell = row.getCell(c)
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6E9EE' } }
-        cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FF101828' } }
+        cell.font = { name: 'Calibri', size: 12, bold: true, color: { argb: 'FF101828' } }
         cell.border = { top: bordureTotal, bottom: bordureTotal, left: bordureFine, right: bordureFine }
         if (typeof r[c - 1] === 'number') {
           cell.numFmt = '#,##0'
@@ -150,7 +151,7 @@ function remplirFeuilleExcel(ws: Worksheet, lignes: (string | number)[][]): void
     for (let c = 1; c <= r.length; c++) {
       const val = r[c - 1]
       const cell = row.getCell(c)
-      cell.font = { name: 'Calibri', size: 10, color: { argb: 'FF1B2430' } }
+      cell.font = { name: 'Calibri', size: 11.5, color: { argb: 'FF1B2430' } }
       cell.border = { top: bordureFine, bottom: bordureFine, left: bordureFine, right: bordureFine }
       if (zebra) {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } }
@@ -167,7 +168,7 @@ function remplirFeuilleExcel(ws: Worksheet, lignes: (string | number)[][]): void
         cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: s.length > 35 }
       }
     }
-    row.height = Math.max(20, Math.min(maxLignesTexte * 15 + 5, 72))
+    row.height = Math.max(24, Math.min(maxLignesTexte * 18 + 6, 84))
   })
 }
 
@@ -223,6 +224,146 @@ export async function telechargerExcel(nom: string, lignes: (string | number)[][
 // Exporte un tableau au format Excel (.xlsx lisible et mis en forme), avec repli CSV si besoin
 export function telechargerCsv(nom: string, lignes: (string | number)[][]): void {
   void telechargerExcel(nom, lignes).catch(() => telechargerCsvBrut(nom, lignes))
+}
+
+function departementsPourExport<T extends { departement?: string | null }>(
+  lignes: T[],
+  departementFiltre?: string,
+  recherche?: string,
+): { dep: string; items: T[] }[] {
+  if (departementFiltre) {
+    return [{
+      dep: departementFiltre,
+      items: lignes.filter((l) => departementDe(l.departement) === departementFiltre),
+    }]
+  }
+
+  const groupes = new Map<string, T[]>()
+  for (const d of DEPARTEMENTS) groupes.set(d, [])
+  for (const l of lignes) {
+    const dep = departementDe(l.departement)
+    const arr = groupes.get(dep)
+    if (arr) arr.push(l)
+    else groupes.set(dep, [l])
+  }
+
+  const ordre = [...DEPARTEMENTS, ...(groupes.has(NON_CLASSE) ? [NON_CLASSE] : [])]
+  const avecRecherche = Boolean(recherche?.trim())
+  const selection = avecRecherche
+    ? ordre.filter((d) => (groupes.get(d)?.length ?? 0) > 0)
+    : ordre
+
+  const cibles = selection.length > 0 ? selection : [DEPARTEMENTS[0]]
+  return cibles.map((dep) => ({ dep, items: groupes.get(dep) ?? [] }))
+}
+
+export interface LigneDimeExcel {
+  carnet: string
+  nom: string
+  prenom: string
+  departement?: string | null
+  valeurs: number[]
+  total: number
+}
+
+export interface ExportDimesExcelParams {
+  nomFichier: string
+  periode: string
+  departementFiltre?: string
+  recherche?: string
+  colonnes: string[]
+  lignes: LigneDimeExcel[]
+}
+
+/** Exporte les dîmes en Excel (.xlsx) avec un onglet par département (ou un seul onglet si un département est filtré). */
+export async function exporterDimesExcelParDepartement(p: ExportDimesExcelParams): Promise<void> {
+  const groupes = departementsPourExport(p.lignes, p.departementFiltre, p.recherche)
+  const recherche = p.recherche?.trim()
+
+  const feuilles: FeuilleExcel[] = groupes.map(({ dep, items }) => {
+    const libelle = libelleDepartement(dep)
+    const titreFiche = dep === NON_CLASSE ? 'FICHE DE DÎME — À CLASSER' : `FICHE DE DÎME DES ${libelle.toUpperCase()}`
+    const infos = [
+      `Période : ${p.periode}`,
+      `Département : ${libelle}`,
+      ...(recherche ? [`Recherche : « ${recherche} »`] : []),
+      `Fidèles : ${items.length}`,
+    ].join('   |   ')
+    const totaux = p.colonnes.map((_, i) => items.reduce((s, l) => s + (l.valeurs[i] ?? 0), 0))
+    const totalGeneral = totaux.reduce((a, b) => a + b, 0)
+
+    return {
+      nom: libelle,
+      lignes: [
+        ['ÉGLISE ÉVANGÉLIQUE DES ASSEMBLÉES DE DIEU'],
+        ["Temple « La Bénédiction » d'Akassato"],
+        [titreFiche],
+        [infos],
+        [],
+        ['N°', 'Nom', 'Prénom', ...p.colonnes, 'Total (FCFA)'],
+        ...items.map((l) => [l.carnet, l.nom, l.prenom, ...l.valeurs, l.total]),
+        ['TOTAUX', '', '', ...totaux, totalGeneral],
+      ],
+    }
+  })
+
+  await telechargerClasseurExcel(p.nomFichier, feuilles)
+}
+
+export interface LigneFideleExcel {
+  carnet: string
+  nom: string
+  prenom: string
+  departement?: string | null
+  telephone?: string | null
+  statut?: string | null
+}
+
+export interface ExportFidelesExcelParams {
+  nomFichier: string
+  departementFiltre?: string
+  recherche?: string
+  afficherTelephone?: boolean
+  lignes: LigneFideleExcel[]
+}
+
+/** Exporte la liste vierge des fidèles (sans montants) en Excel (.xlsx), avec un onglet par département. */
+export async function exporterFidelesExcelParDepartement(p: ExportFidelesExcelParams): Promise<void> {
+  const groupes = departementsPourExport(p.lignes, p.departementFiltre, p.recherche)
+  const recherche = p.recherche?.trim()
+  const avecTel = Boolean(p.afficherTelephone)
+  const entetes = ['N°', 'Nom', 'Prénom', ...(avecTel ? ['Téléphone'] : []), 'Statut']
+
+  const feuilles: FeuilleExcel[] = groupes.map(({ dep, items }) => {
+    const libelle = libelleDepartement(dep)
+    const titreFiche = dep === NON_CLASSE ? 'LISTE DES FIDÈLES — À CLASSER' : `LISTE DES FIDÈLES — ${libelle.toUpperCase()}`
+    const infos = [
+      `Département : ${libelle}`,
+      ...(recherche ? [`Recherche : « ${recherche} »`] : []),
+      `Effectif : ${items.length} fidèle${items.length > 1 ? 's' : ''}`,
+    ].join('   |   ')
+
+    return {
+      nom: libelle,
+      lignes: [
+        ['ÉGLISE ÉVANGÉLIQUE DES ASSEMBLÉES DE DIEU'],
+        ["Temple « La Bénédiction » d'Akassato"],
+        [titreFiche],
+        [infos],
+        [],
+        entetes,
+        ...items.map((f) => [
+          f.carnet,
+          f.nom,
+          f.prenom,
+          ...(avecTel ? [f.telephone ?? ''] : []),
+          f.statut || '—',
+        ]),
+      ],
+    }
+  })
+
+  await telechargerClasseurExcel(p.nomFichier, feuilles)
 }
 
 const proprePdf = (s: string | number): string =>

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Pencil, Upload } from 'lucide-react'
+import { Download, Pencil, Upload } from 'lucide-react'
 import { useAuth } from '../lib/auth'
-import { classeDepartement, DEPARTEMENTS, departementDe, fcfa, NON_CLASSE } from '../lib/config'
+import { aujourdhui, classeDepartement, DEPARTEMENTS, departementDe, fcfa, NON_CLASSE } from '../lib/config'
 import { getFideles, importerFideles, updateFidele } from '../lib/api'
+import { exporterFidelesExcelParDepartement } from '../lib/export'
 import { notifier } from '../lib/dialogue'
 import FideleForm from '../components/FideleForm'
 import ImportFidelesModal from '../components/ImportFidelesModal'
@@ -28,6 +29,7 @@ export default function Fideles() {
   const [editBapteme, setEditBapteme] = useState(false)
   const [dateBaptemeEdit, setDateBaptemeEdit] = useState('')
   const [savingBapteme, setSavingBapteme] = useState(false)
+  const [exportEnCours, setExportEnCours] = useState(false)
   const [msg, setMsg] = useState('')
 
   useEffect(() => {
@@ -93,6 +95,31 @@ export default function Fideles() {
     notifier(true, 'Date de baptême mise à jour.')
   }
 
+  const exporterExcel = async () => {
+    const depSlug = dep ? `-${dep.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')}` : ''
+    setExportEnCours(true)
+    try {
+      await exporterFidelesExcelParDepartement({
+        nomFichier: `fideles-liste-vierge${depSlug}-${aujourdhui()}.xlsx`,
+        departementFiltre: dep || undefined,
+        recherche: q.trim() || undefined,
+        afficherTelephone: sensible,
+        lignes: liste.map((f) => ({
+          carnet: f.carnet,
+          nom: f.nom,
+          prenom: f.prenom,
+          departement: f.departement,
+          telephone: f.telephone,
+          statut: f.statut,
+        })),
+      })
+    } catch {
+      notifier(false, 'Erreur lors de l’export Excel.')
+    } finally {
+      setExportEnCours(false)
+    }
+  }
+
   return (
     <div className="page">
       <div className="head">
@@ -100,14 +127,19 @@ export default function Fideles() {
           <h1>Annuaire des fidèles</h1>
           <p className="sub">Membres, départements et historique des contributions.</p>
         </div>
-        {can('fideles', 'ajouter') && (
-          <div className="btns">
-            <button className="ghost avec-icone" onClick={() => { setMsg(''); setImportOuvert(true) }}>
-              <Upload size={16} aria-hidden="true" />Importer
-            </button>
-            <button className="btn" onClick={() => { setMsg(''); setAjout(true) }}>Ajouter un fidèle</button>
-          </div>
-        )}
+        <div className="btns">
+          <button className="ghost avec-icone" disabled={exportEnCours} onClick={exporterExcel}>
+            <Download size={16} aria-hidden="true" />{exportEnCours ? 'Export…' : 'Exporter Excel'}
+          </button>
+          {can('fideles', 'ajouter') && (
+            <>
+              <button className="ghost avec-icone" onClick={() => { setMsg(''); setImportOuvert(true) }}>
+                <Upload size={16} aria-hidden="true" />Importer
+              </button>
+              <button className="btn" onClick={() => { setMsg(''); setAjout(true) }}>Ajouter un fidèle</button>
+            </>
+          )}
+        </div>
       </div>
 
       {msg && <p className="ok" role="status">{msg}</p>}

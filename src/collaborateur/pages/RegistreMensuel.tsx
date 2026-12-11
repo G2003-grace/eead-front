@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { telechargerCsv } from '../../lib/export'
+import { exporterDimesExcelParDepartement } from '../../lib/export'
 import { notifier } from '../../lib/dialogue'
 import Pager from '../../components/Pager'
 import { addDime, can, modifierDime, modifierFideleChampC } from '../collabApi'
@@ -53,6 +53,31 @@ export default function RegistreMensuel({ fideles, dimes, clotures, recharger, m
   const filtrees = lignes.filter((l) => `${l.f.carnet} ${l.f.nom} ${l.f.prenom}`.toLowerCase().includes(q.toLowerCase()))
   const totauxDates = dim.map((_, i) => filtrees.reduce((s, l) => s + l.v[i], 0))
   const totalGeneral = totauxDates.reduce((a, b) => a + b, 0)
+  const [exportEnCours, setExportEnCours] = useState(false)
+
+  const exporterExcel = async () => {
+    setExportEnCours(true)
+    try {
+      await exporterDimesExcelParDepartement({
+        nomFichier: `registre-dimes-${mois}.xlsx`,
+        periode: `Mois ${mois} (Vue mensuelle)`,
+        recherche: q.trim() || undefined,
+        colonnes: dim.map(court),
+        lignes: filtrees.map((l) => ({
+          carnet: l.f.carnet,
+          nom: l.f.nom,
+          prenom: l.f.prenom,
+          departement: l.f.departement,
+          valeurs: l.v,
+          total: l.total,
+        })),
+      })
+    } catch {
+      notifier(false, 'Erreur lors de l’export Excel.')
+    } finally {
+      setExportEnCours(false)
+    }
+  }
   const total = duMois.reduce((s, d) => s + d.montant, 0)
   const dates = [...new Set(duMois.map((d) => d.date))]
   const actifs = lignes.filter((l) => l.total > 0).length
@@ -170,7 +195,7 @@ export default function RegistreMensuel({ fideles, dimes, clotures, recharger, m
         <div className="cb-droite">
           <div className="cb-cumul"><small>CUMUL CONSOLIDÉ DU MOIS</small><b>{num(total)} <i>FCFA</i></b></div>
           <div className="cb-btns">
-            <button className="cb-btn clair" onClick={() => telechargerCsv(`registre-dimes-${mois}.csv`, [['N° carnet', 'Nom', 'Prénom', ...dim.map(court), 'Total mois (FCFA)'], ...filtrees.map((l) => [l.f.carnet, l.f.nom, l.f.prenom, ...l.v, l.total]), ['TOTAL CONSOLIDÉ', '', '', ...totauxDates, totalGeneral]])}>Excel / CSV</button>
+            <button className="cb-btn clair" disabled={exportEnCours} onClick={exporterExcel}>{exportEnCours ? 'Export…' : 'Exporter Excel'}</button>
             <button className="cb-btn clair" onClick={() => window.print()}>Imprimer</button>
           </div>
         </div>

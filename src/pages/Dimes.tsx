@@ -9,7 +9,7 @@ import VersementForm from '../components/VersementForm'
 import BoutonExporter from '../components/BoutonExporter'
 import Chargement from '../components/Chargement'
 import Pager from '../components/Pager'
-import { telechargerCsv, telechargerPdfDimes } from '../lib/export'
+import { exporterDimesExcelParDepartement, telechargerPdfDimes } from '../lib/export'
 
 type CelluleEdit =
   | { kind: 'fidele'; fideleId: string; champ: 'carnet' | 'nom' | 'prenom'; valeur: string; orig: string }
@@ -39,6 +39,7 @@ export default function Dimes() {
   const [periodeOuverte, setPeriodeOuverte] = useState(false)
   const [dep, setDep] = useState('')
   const [exportPdfEnCours, setExportPdfEnCours] = useState(false)
+  const [exportExcelEnCours, setExportExcelEnCours] = useState(false)
   const [impression, setImpression] = useState(false)
   const [edit, setEdit] = useState<CelluleEdit | null>(null)
   const [q, setQ] = useState('')
@@ -252,23 +253,31 @@ export default function Dimes() {
   const libellePeriode = vue === 'mensuelle' ? `${MOIS_LONGS[m - 1]} ${anneeMois}` : `Année ${anneeVue}`
   const libelleFiltreDep = dep ? libelleDepartement(dep) : 'Tous les départements'
 
-  const exporterExcel = () => {
+  const exporterExcel = async () => {
     const depSlug = dep ? `-${dep.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')}` : ''
-    const filtreInfos = [
-      `Période : ${vue === 'mensuelle' ? `${libellePeriode} (Vue mensuelle)` : `${libellePeriode} (Vue annuelle)`}`,
-      `Département : ${libelleFiltreDep}`,
-      ...(q.trim() ? [`Recherche : « ${q.trim()} »`] : []),
-      `Fidèles : ${lignes.length}`,
-    ].join('   |   ')
-    const rows: (string | number)[][] = [
-      ['EEAD La Bénédiction — Gestion des Dîmes'],
-      [filtreInfos],
-      [],
-      ['N°', 'Nom', 'Prénom', 'Département', ...cols.map((c) => c.label), 'Total (FCFA)'],
-      ...lignes.map((l) => [l.carnet, l.nom, l.prenom, libelleDepartement(departementDe(l.departement)), ...l.v, l.total]),
-      ['TOTAL GÉNÉRAL', '', '', '', ...totaux, totalGeneral],
-    ]
-    telechargerCsv(`dimes-${vue === 'mensuelle' ? mois : anneeVue}${depSlug}.xlsx`, rows)
+    setExportExcelEnCours(true)
+    try {
+      await exporterDimesExcelParDepartement({
+        nomFichier: `dimes-${vue === 'mensuelle' ? mois : anneeVue}${depSlug}.xlsx`,
+        periode: vue === 'mensuelle' ? `${libellePeriode} (Vue mensuelle)` : `${libellePeriode} (Vue annuelle)`,
+        departementFiltre: dep || undefined,
+        recherche: q.trim() || undefined,
+        colonnes: cols.map((c) => c.label),
+        lignes: lignes.map((l) => ({
+          carnet: l.carnet,
+          nom: l.nom,
+          prenom: l.prenom,
+          departement: l.departement,
+          valeurs: l.v,
+          total: l.total,
+        })),
+      })
+      notifier(true, 'Excel téléchargé avec succès.')
+    } catch {
+      notifier(false, 'Impossible de générer le fichier Excel.')
+    } finally {
+      setExportExcelEnCours(false)
+    }
   }
 
   const exporterPdf = async () => {
@@ -308,7 +317,7 @@ export default function Dimes() {
         </div>
         <div className="btns">
           {can('dimes', 'ajouter') && <button className="btn" onClick={() => { setMsg(''); setAjout(true) }}>Enregistrer un versement</button>}
-          <BoutonExporter chargement={exportPdfEnCours} onPdf={exporterPdf} onExcel={exporterExcel} onImprimer={imprimer} />
+          <BoutonExporter chargement={exportPdfEnCours || exportExcelEnCours} onPdf={exporterPdf} onExcel={exporterExcel} onImprimer={imprimer} />
         </div>
       </div>
 
