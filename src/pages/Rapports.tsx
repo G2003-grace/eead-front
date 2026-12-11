@@ -34,7 +34,7 @@ function VueFinanciere() {
 
   const liste = useMemo(() => (d?.transactions ?? []).filter((t) =>
     (!type || t.type === type) && (!collab || t.collaborateur === collab) &&
-    `${t.donateur} ${t.collaborateur} ${t.methode}`.toLowerCase().includes(q.toLowerCase())), [d, type, collab, q])
+    `${t.donateur} ${t.collaborateur} ${t.methode} ${t.reference ?? ''}`.toLowerCase().includes(q.toLowerCase())), [d, type, collab, q])
   if (!d) return <Chargement label="Chargement des rapports…" />
 
   const t = d.totaux
@@ -54,7 +54,7 @@ function VueFinanciere() {
         </div>
         <div className="btns">
           <button className="ghost" onClick={() => window.print()}>Imprimer</button>
-          <button className="btn" onClick={() => telechargerCsv(`rapport-${mois}.csv`, [['Date', 'Type', 'Donateur', 'Collaborateur', 'Méthode', 'Montant (FCFA)'], ...liste.map((x) => [quand(x.date), x.type, x.donateur, x.collaborateur, x.methode, x.montant])])}>Exporter</button>
+          <button className="btn" onClick={() => telechargerCsv(`rapport-${mois}.csv`, [['Date', 'Type', 'Donateur', 'Collaborateur', 'Méthode', 'Référence', 'Montant (FCFA)'], ...liste.map((x) => [quand(x.date), x.type, x.donateur, x.collaborateur, x.methode, x.reference ?? '', x.montant])])}>Exporter</button>
         </div>
       </div>
 
@@ -92,18 +92,18 @@ function VueFinanciere() {
           <input className="table-search" placeholder="Filtrer dans la table…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} /></div>
         <div className="scroll">
           <table>
-            <thead><tr><th>Date</th><th>Type</th><th>Fidèle / donateur</th><th>Collaborateur</th><th>Méthode</th><th className="r">Montant</th><th>Statut</th></tr></thead>
+            <thead><tr><th>Date</th><th>Type</th><th>Fidèle / donateur</th><th>Collaborateur</th><th>Méthode</th><th>Référence</th><th className="r">Montant</th><th>Statut</th></tr></thead>
             <tbody>
               {vue.map((x) => (
                 <tr key={x.id}>
                   <td><small>{quand(x.date)}</small></td>
                   <td><span className={x.type === 'Don Spécial' ? 'tag Jeune' : 'tag'}>{x.type}</span></td>
                   <td><b>{x.donateur}</b>{x.detail && <small>{x.detail}</small>}</td>
-                  <td>{x.collaborateur}</td><td>{x.methode}</td>
+                  <td>{x.collaborateur}</td><td>{x.methode}</td><td className="mono">{x.reference || '—'}</td>
                   <td className="r vert"><b>{fcfa(x.montant)}</b></td><td><span className="tag vertbg">Validé</span></td>
                 </tr>
               ))}
-              {!vue.length && <tr><td colSpan={7} className="vide">Aucune transaction ne correspond à ces filtres.</td></tr>}
+              {!vue.length && <tr><td colSpan={8} className="vide">Aucune transaction ne correspond à ces filtres.</td></tr>}
             </tbody>
           </table>
         </div>

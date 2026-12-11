@@ -7,6 +7,9 @@ import { exporterFidelesExcelParDepartement } from '../lib/export'
 import { notifier } from '../lib/dialogue'
 import FideleForm from '../components/FideleForm'
 import ImportFidelesModal from '../components/ImportFidelesModal'
+import { telechargerModeleImportFideles } from '../lib/importFideles'
+import { exporterFidelesPdf, suffixeFichier } from '../lib/exportFideles'
+import BoutonExporter from '../components/BoutonExporter'
 import Pager from '../components/Pager'
 import type { Fidele } from '../lib/types'
 
@@ -110,9 +113,10 @@ export default function Fideles() {
           prenom: f.prenom,
           departement: f.departement,
           telephone: f.telephone,
-          statut: f.statut,
+          statut: f.membre ? 'Membre' : 'Non-membre',
         })),
       })
+      notifier(true, 'Excel téléchargé avec succès.')
     } catch {
       notifier(false, 'Erreur lors de l’export Excel.')
     } finally {
@@ -128,11 +132,16 @@ export default function Fideles() {
           <p className="sub">Membres, départements et historique des contributions.</p>
         </div>
         <div className="btns">
-          <button className="ghost avec-icone" disabled={exportEnCours} onClick={exporterExcel}>
-            <Download size={16} aria-hidden="true" />{exportEnCours ? 'Export…' : 'Exporter Excel'}
-          </button>
+          <BoutonExporter
+            chargement={exportEnCours}
+            onExcel={exporterExcel}
+            onPdf={() => exporterFidelesPdf(liste, [dep ? `Département : ${dep}` : 'Tous les départements', ...(q ? [`Recherche : « ${q} »`] : [])], sensible, suffixeFichier(dep, !!q))}
+          />
           {can('fideles', 'ajouter') && (
             <>
+              <button className="ghost avec-icone" onClick={() => void telechargerModeleImportFideles()}>
+                <Download size={16} aria-hidden="true" />Modèle Excel
+              </button>
               <button className="ghost avec-icone" onClick={() => { setMsg(''); setImportOuvert(true) }}>
                 <Upload size={16} aria-hidden="true" />Importer
               </button>

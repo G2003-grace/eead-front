@@ -35,7 +35,7 @@ export async function getFideles(): Promise<Fidele[]> {
 
 export async function addFidele(n: NouveauFidele): Promise<{ ok: boolean; fidele?: Fidele; erreur?: string }> {
   try {
-    const f = await api<BFidele>('/fideles', { method: 'POST', body: { nom: n.nom, prenom: n.prenom, numero_carnet: n.carnet, telephone: n.telephone, departement: n.departement, date_bapteme: n.dateBapteme || null, baptise: Boolean(n.dateBapteme) } })
+    const f = await api<BFidele>('/fideles', { method: 'POST', sansBanniereErreur: true, body: { nom: n.nom, prenom: n.prenom, numero_carnet: n.carnet, telephone: n.telephone, departement: n.departement, date_bapteme: n.dateBapteme || null, baptise: Boolean(n.dateBapteme) } })
     return { ok: true, fidele: versFidele(f) }
   } catch (e) { return { ok: false, erreur: erreur(e, "L'enregistrement a échoué.") } }
 }
@@ -55,7 +55,7 @@ export async function updateFidele(id: string, maj: MajFidele): Promise<{ ok: bo
       corps.date_bapteme = maj.dateBapteme || null
       corps.baptise = Boolean(maj.dateBapteme)
     }
-    const f = await api<BFidele>(`/fideles/${id}`, { method: 'PUT', body: corps })
+    const f = await api<BFidele>(`/fideles/${id}`, { method: 'PUT', sansBanniereErreur: true, body: corps })
     const dimes = (await tout<BDime>('/dimes', { fidele_id: id })).filter((d) => !d.annulee)
     return { ok: true, fidele: versFidele(f, dimes) }
   } catch (e) { return { ok: false, erreur: erreur(e, 'La modification a échoué.') } }
@@ -101,7 +101,7 @@ export async function getCollaborateurs(): Promise<Collaborateur[]> {
 /** Le rôle choisi applique son modèle de permissions (§3.3) ; le pasteur ajuste ensuite. */
 export async function addCollaborateur(n: NouveauCollaborateur): Promise<{ ok: boolean; collaborateur?: Collaborateur; erreur?: string }> {
   try {
-    const u = await api<BUser>('/users', { method: 'POST', body: { nom: n.nom, prenom: n.prenom, email: n.email, telephone: n.telephone, fonction: n.role, permissions: MODELES[n.role] ?? {} } })
+    const u = await api<BUser>('/users', { method: 'POST', sansBanniereErreur: true, body: { nom: n.nom, prenom: n.prenom, email: n.email, telephone: n.telephone, fonction: n.role, permissions: MODELES[n.role] ?? {} } })
     return { ok: true, collaborateur: versCollab(u) }
   } catch (e) { return { ok: false, erreur: erreur(e, "L'ajout a échoué.") } }
 }
@@ -126,16 +126,17 @@ export async function reinitialiserMotDePasse(c: Collaborateur): Promise<{ ok: b
 }
 
 // ---------------------------------------------------------------- Dîmes
-export async function addVersement(v: NouveauVersement): Promise<{ ok: boolean; versement?: { id: string; fideleId: string; date: string; montant: number; mode?: string }; erreur?: string }> {
+export async function addVersement(v: NouveauVersement): Promise<{ ok: boolean; versement?: { id: string; fideleId: string; date: string; montant: number; mode?: string; reference?: string }; erreur?: string }> {
   try {
-    const r = await api<BDime>('/dimes', { method: 'POST', body: { fidele_id: v.fideleId, date_collecte: v.date, montant: v.montant, mode_paiement: v.mode ?? 'Espèces' } })
-    return { ok: true, versement: { id: r.id, fideleId: r.fidele_id, date: r.date_collecte.slice(0, 10), montant: Number(r.montant), mode: r.mode_paiement } }
+    const mode = v.mode ?? 'Espèces'
+    const r = await api<BDime>('/dimes', { method: 'POST', sansBanniereErreur: true, body: { fidele_id: v.fideleId, date_collecte: v.date, montant: v.montant, mode_paiement: mode, reference_paiement: mode === 'Espèces' ? null : v.reference?.trim() || null } })
+    return { ok: true, versement: { id: r.id, fideleId: r.fidele_id, date: r.date_collecte.slice(0, 10), montant: Number(r.montant), mode: r.mode_paiement, reference: r.reference_paiement ?? undefined } }
   } catch (e) { return { ok: false, erreur: erreur(e, "L'enregistrement a échoué.") } }
 }
 
 export async function updateVersement(id: string, montant: number, motif?: string): Promise<{ ok: boolean; erreur?: string }> {
   try {
-    await api(`/dimes/${id}`, { method: 'PUT', body: { montant, ...(motif ? { note_correction: motif } : {}) } })
+    await api(`/dimes/${id}`, { method: 'PUT', sansBanniereErreur: true, body: { montant, ...(motif ? { note_correction: motif } : {}) } })
     return { ok: true }
   } catch (e) { return { ok: false, erreur: erreur(e, 'La correction a échoué.') } }
 }
@@ -147,7 +148,7 @@ export async function getDimes(): Promise<DimesData> {
     membres: fideles
       .map((f) => ({ id: f.id, carnet: f.numero_carnet, nom: f.nom, prenom: f.prenom, departement: f.departement ?? '' }))
       .sort((a, b) => a.carnet.localeCompare(b.carnet)),
-    versements: dimes.map((d) => ({ id: d.id, fideleId: d.fidele_id, date: d.date_collecte.slice(0, 10), montant: Number(d.montant), mode: d.mode_paiement })),
+    versements: dimes.map((d) => ({ id: d.id, fideleId: d.fidele_id, date: d.date_collecte.slice(0, 10), montant: Number(d.montant), mode: d.mode_paiement, reference: d.reference_paiement ?? undefined })),
   }
 }
 
@@ -295,14 +296,14 @@ export const supprimerPlage = (id: string): R<unknown> =>
   essayer(() => api(`/horaires/${id}`, { method: 'DELETE' }), 'La suppression a échoué.')
 
 export async function changePassword(ancien: string, nouveau: string): Promise<{ ok: boolean; erreur?: string }> {
-  try { await api('/auth/mot-de-passe', { method: 'PUT', body: { ancien, nouveau } }); return { ok: true } } catch (e) { return { ok: false, erreur: erreur(e, 'Échec du changement de mot de passe.') } }
+  try { await api('/auth/mot-de-passe', { method: 'PUT', sansBanniereErreur: true, body: { ancien, nouveau } }); return { ok: true } } catch (e) { return { ok: false, erreur: erreur(e, 'Échec du changement de mot de passe.') } }
 }
 
 // ---------------------------------------------------------------- Offrandes
 const versOffrande = (o: BOffrande): Offrande => ({
   id: o.id, date: o.date_collecte.slice(0, 10),
   categorie: o.categorie || o.seance || 'Non catégorisée',
-  detail: o.seance ?? '', montant: Number(o.montant), mode: o.mode_paiement as ModePaiement, note: o.description ?? '',
+  detail: o.seance ?? '', montant: Number(o.montant), mode: o.mode_paiement as ModePaiement, reference: o.reference_paiement ?? undefined, note: o.description ?? '',
   annulee: o.annulee, motifAnnulation: o.motif_annulation ?? undefined,
 })
 const versCorpsOffrande = (n: NouvelleOffrande) => ({
@@ -311,6 +312,7 @@ const versCorpsOffrande = (n: NouvelleOffrande) => ({
   seance: n.detail.trim() || null,
   montant: n.montant,
   mode_paiement: n.mode,
+  reference_paiement: n.mode === 'Espèces' ? null : n.reference?.trim() || null,
   description: n.note.trim() || null,
 })
 
@@ -320,10 +322,10 @@ export async function getOffrandes(): Promise<OffrandesData> {
   return { total: entrees.length, stats: { totalMois: 0, tendance: 0, culte: 0, nbCultes: 0, projets: 0, projetsPct: 0, mobilePct: 0 }, entrees }
 }
 export async function addOffrande(n: NouvelleOffrande): Promise<{ ok: boolean; erreur?: string }> {
-  try { await api('/offrandes', { method: 'POST', body: versCorpsOffrande(n) }); return { ok: true } } catch (e) { return { ok: false, erreur: erreur(e, "L'enregistrement a échoué.") } }
+  try { await api('/offrandes', { method: 'POST', sansBanniereErreur: true, body: versCorpsOffrande(n) }); return { ok: true } } catch (e) { return { ok: false, erreur: erreur(e, "L'enregistrement a échoué.") } }
 }
 export async function updateOffrande(id: string, n: NouvelleOffrande): Promise<{ ok: boolean; erreur?: string }> {
-  try { await api(`/offrandes/${id}`, { method: 'PUT', body: versCorpsOffrande(n) }); return { ok: true } } catch (e) { return { ok: false, erreur: erreur(e, 'La modification a échoué.') } }
+  try { await api(`/offrandes/${id}`, { method: 'PUT', sansBanniereErreur: true, body: versCorpsOffrande(n) }); return { ok: true } } catch (e) { return { ok: false, erreur: erreur(e, 'La modification a échoué.') } }
 }
 /** Annulation avec motif, jamais de suppression (§3.3). */
 export async function annulerOffrande(id: string, motif: string): Promise<{ ok: boolean; erreur?: string }> {
@@ -331,9 +333,9 @@ export async function annulerOffrande(id: string, motif: string): Promise<{ ok: 
 }
 
 // ---------------------------------------------------------------- Journal d'activité
-const MODULES: Record<string, string> = { Dime: 'Dîmes', Offrande: 'Offrandes', Fidele: 'Fidèles', User: 'Comptes', Cloture: 'Dîmes', Depense: 'Dépenses' }
+const MODULES: Record<string, string> = { Dime: 'Dîmes', Offrande: 'Offrandes', Fidele: 'Fidèles', Membre: 'Membres', User: 'Comptes', Cloture: 'Dîmes', Depense: 'Dépenses' }
 const typeAction = (a: string): TypeAction =>
-  a === 'connexion' ? 'Connexion' : a.endsWith('_annulee') ? 'Annulation' : a === 'caisse_cloturee' ? 'Validation'
+  a === 'connexion' ? 'Connexion' : a.endsWith('_annulee') || a.endsWith('_supprime') ? 'Annulation' : a === 'caisse_cloturee' ? 'Validation'
     : /(enregistree|cree|creee)$/.test(a) ? 'Création' : 'Modification'
 
 export async function getJournal(): Promise<JournalData> {
@@ -372,10 +374,10 @@ export async function getRapport(mois: string): Promise<RapportData> {
   const transactions = [
     ...d.map((x) => ({ id: x.id, date: `${x.date_collecte.slice(0, 10)}T${heureLocale(x.created_at).slice(0, 5)}`, type: 'Dîme' as const,
       donateur: x.fidele ? `${x.fidele.prenom} ${x.fidele.nom}` : 'Fidèle', detail: x.fidele ? `Carnet ${x.fidele.numero_carnet}` : undefined,
-      collaborateur: nomAuteur(x.enregistre_par), methode: x.mode_paiement, montant: Number(x.montant) })),
+      collaborateur: nomAuteur(x.enregistre_par), methode: x.mode_paiement, reference: x.reference_paiement ?? undefined, montant: Number(x.montant) })),
     ...o.map((x) => ({ id: x.id, date: `${x.date_collecte.slice(0, 10)}T${heureLocale(x.created_at).slice(0, 5)}`, type: 'Offrande' as const,
       donateur: x.categorie || 'Offrande du culte', detail: x.seance ?? x.description ?? undefined,
-      collaborateur: nomAuteur(x.enregistre_par), methode: x.mode_paiement, montant: Number(x.montant) })),
+      collaborateur: nomAuteur(x.enregistre_par), methode: x.mode_paiement, reference: x.reference_paiement ?? undefined, montant: Number(x.montant) })),
   ].sort((x, y) => y.date.localeCompare(x.date))
   const total = (l: { montant: string }[]) => l.reduce((s, x) => s + Number(x.montant), 0)
   return {
@@ -416,15 +418,15 @@ const corpsDepense = (n: NouvelleDepense) => ({
 })
 export async function ajouterDepense(n: NouvelleDepense, fichier?: File | null): Promise<{ ok: boolean; erreur?: string }> {
   try {
-    const d = await api<BDepense>('/depenses', { method: 'POST', body: corpsDepense(n) })
-    if (fichier) { try { await envoyerFichier(`/depenses/${d.id}/justificatif`, 'fichier', fichier) } catch (e) { return { ok: true, erreur: `Dépense enregistrée, mais le justificatif n'a pas pu être joint : ${erreur(e, 'échec')}` } } }
+    const d = await api<BDepense>('/depenses', { method: 'POST', sansBanniereErreur: true, body: corpsDepense(n) })
+    if (fichier) { try { await envoyerFichier(`/depenses/${d.id}/justificatif`, 'fichier', fichier, { sansBanniereErreur: true }) } catch (e) { return { ok: true, erreur: `Dépense enregistrée, mais le justificatif n'a pas pu être joint : ${erreur(e, 'échec')}` } } }
     return { ok: true }
   } catch (e) { return { ok: false, erreur: erreur(e, "L'enregistrement a échoué.") } }
 }
 export async function modifierDepense(id: string, n: NouvelleDepense, fichier?: File | null, motif?: string): Promise<{ ok: boolean; erreur?: string }> {
   try {
-    await api(`/depenses/${id}`, { method: 'PUT', body: { ...corpsDepense(n), motif: motif?.trim() || null } })
-    if (fichier) await envoyerFichier(`/depenses/${id}/justificatif`, 'fichier', fichier)
+    await api(`/depenses/${id}`, { method: 'PUT', sansBanniereErreur: true, body: { ...corpsDepense(n), motif: motif?.trim() || null } })
+    if (fichier) await envoyerFichier(`/depenses/${id}/justificatif`, 'fichier', fichier, { sansBanniereErreur: true })
     return { ok: true }
   } catch (e) { return { ok: false, erreur: erreur(e, 'La modification a échoué.') } }
 }

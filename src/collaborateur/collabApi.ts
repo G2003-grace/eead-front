@@ -37,12 +37,14 @@ const versFidele = (f: BFidele): FideleC => ({
 export const versDime = (d: BDime): Dime => ({
   id: d.id, fideleId: d.fidele_id, date: d.date_collecte.slice(0, 10), heure: heureLocale(d.created_at),
   montant: Number(d.montant), mode: (MODES.includes(d.mode_paiement as Mode) ? d.mode_paiement : 'Espèces') as Mode,
+  reference: d.reference_paiement ?? undefined,
   culte: d.culte, recu: d.numero_recu ?? '', auteur: d.user_id ?? undefined, auteurNom: nomAuteur(d.enregistre_par),
 })
 const versOffrande = (o: BOffrande): OffrandeC => ({
   id: o.id, date: o.date_collecte.slice(0, 10), heure: heureLocale(o.created_at).slice(0, 5),
   categorie: o.categorie ?? undefined,
   seance: o.seance ?? o.description ?? o.categorie ?? 'Offrande', montant: Number(o.montant), recu: o.numero_recu ?? '',
+  mode: o.mode_paiement, reference: o.reference_paiement ?? undefined,
   auteur: o.user_id ?? undefined, auteurNom: nomAuteur(o.enregistre_par),
 })
 
@@ -52,7 +54,7 @@ export async function getFideles(): Promise<FideleC[]> {
 }
 export async function addFideleC(n: NouveauFideleC): Promise<{ ok: boolean; erreur?: string }> {
   try {
-    await api('/fideles', { method: 'POST', body: { nom: n.nom, prenom: n.prenom, numero_carnet: n.carnet, telephone: n.telephone, departement: n.departement } })
+    await api('/fideles', { method: 'POST', sansBanniereErreur: true, body: { nom: n.nom, prenom: n.prenom, numero_carnet: n.carnet, telephone: n.telephone, departement: n.departement } })
     return { ok: true }
   } catch (e) { return { ok: false, erreur: e instanceof Error ? e.message : "L'enregistrement a échoué." } }
 }
@@ -67,8 +69,8 @@ export async function importerFidelesC(fideles: FideleImportPayload[]): Promise<
 export async function getDimes(): Promise<Dime[]> {
   return (await tout<BDime>('/dimes')).filter((d) => !d.annulee).map(versDime)
 }
-export async function addDime(d: { fideleId: string; date: string; montant: number; mode: Mode; culte: string }): Promise<Dime> {
-  const r = await api<BDime>('/dimes', { method: 'POST', body: { fidele_id: d.fideleId, date_collecte: d.date, montant: d.montant, mode_paiement: d.mode, culte: d.culte } })
+export async function addDime(d: { fideleId: string; date: string; montant: number; mode: Mode; reference?: string; culte: string }): Promise<Dime> {
+  const r = await api<BDime>('/dimes', { method: 'POST', sansBanniereErreur: true, body: { fidele_id: d.fideleId, date_collecte: d.date, montant: d.montant, mode_paiement: d.mode, reference_paiement: d.mode === 'Espèces' ? null : d.reference?.trim() || null, culte: d.culte } })
   return versDime(r)
 }
 /** Modification d'un fidèle (carnet, nom, prénom) depuis le registre, tracée dans le journal. */
@@ -78,13 +80,13 @@ export async function modifierFideleChampC(id: string, maj: { carnet?: string; n
     if (maj.carnet !== undefined) corps.numero_carnet = maj.carnet.trim()
     if (maj.nom !== undefined) corps.nom = maj.nom.trim()
     if (maj.prenom !== undefined) corps.prenom = maj.prenom.trim()
-    await api(`/fideles/${id}`, { method: 'PUT', body: corps })
+    await api(`/fideles/${id}`, { method: 'PUT', sansBanniereErreur: true, body: corps })
     return { ok: true }
   } catch (e) { return { ok: false, erreur: e instanceof Error ? e.message : 'La modification a échoué.' } }
 }
 /** Correction avec motif optionnel, tracée dans le journal (RM-06). */
 export async function modifierDime(id: string, montant: number, motif?: string): Promise<void> {
-  await api(`/dimes/${id}`, { method: 'PUT', body: { montant, ...(motif?.trim() ? { note_correction: motif.trim() } : {}) } })
+  await api(`/dimes/${id}`, { method: 'PUT', sansBanniereErreur: true, body: { montant, ...(motif?.trim() ? { note_correction: motif.trim() } : {}) } })
 }
 
 export async function getOffrandes(): Promise<OffrandeC[]> {
@@ -93,11 +95,12 @@ export async function getOffrandes(): Promise<OffrandeC[]> {
 export async function addOffrande(o: { date: string; categorie: string; seance?: string; montant: number }): Promise<OffrandeC> {
   return versOffrande(await api<BOffrande>('/offrandes', {
     method: 'POST',
+    sansBanniereErreur: true,
     body: { date_collecte: o.date, categorie: o.categorie, seance: o.seance?.trim() || null, montant: o.montant },
   }))
 }
 export async function modifierOffrande(id: string, montant: number): Promise<void> {
-  await api(`/offrandes/${id}`, { method: 'PUT', body: { montant } })
+  await api(`/offrandes/${id}`, { method: 'PUT', sansBanniereErreur: true, body: { montant } })
 }
 
 export async function getClotures(): Promise<string[]> {
@@ -113,6 +116,7 @@ const TYPES: Record<string, [TypeActionC, ModuleActionC]> = {
   dime_enregistree: ['Ajout', 'Dîmes'], dime_corrigee: ['Modification', 'Dîmes'], dime_annulee: ['Annulation', 'Dîmes'], caisse_cloturee: ['Clôture', 'Dîmes'],
   offrande_enregistree: ['Ajout', 'Offrandes'], offrande_modifiee: ['Modification', 'Offrandes'], offrande_annulee: ['Annulation', 'Offrandes'],
   fidele_cree: ['Ajout', 'Fidèles'], fidele_modifie: ['Modification', 'Fidèles'],
+  membre_cree: ['Ajout', 'Membres'],
   utilisateur_cree: ['Ajout', 'Comptes'], permissions_modifiees: ['Modification', 'Comptes'],
 }
 const nombre = (v: unknown): number | undefined => (v === undefined || v === null || v === '' ? undefined : Number(v))

@@ -13,13 +13,14 @@ import ListeFideles from './pages/ListeFideles'
 import FicheFidele from './pages/FicheFidele'
 import OffrandesC from './pages/OffrandesC'
 import Profil from './pages/Profil'
+import AjoutMembre from './pages/AjoutMembre'
 import { initiales } from './util'
 import EnteteImpression from '../components/EnteteImpression'
 import Chargement from '../components/Chargement'
 import type { Dime, FideleC } from './types'
-import { Gift, HandCoins, LayoutDashboard, LogOut, Menu, User, Users, Wallet, X } from 'lucide-react'
+import { Contact, Gift, HandCoins, LayoutDashboard, LogOut, Menu, User, Users, Wallet, X } from 'lucide-react'
 
-type Page = 'dashboard' | 'fideles' | 'dimes' | 'offrandes' | 'depenses' | 'profil'
+type Page = 'dashboard' | 'fideles' | 'dimes' | 'offrandes' | 'depenses' | 'membres' | 'profil'
 // Menu identique pour tous les collaborateurs ; chaque écran applique ensuite les permissions accordées par le pasteur
 const NAV: { id: Page; path: string; label: string; icone: LucideIcon }[] = [
   { id: 'dashboard', path: '/collaborateur/tableau-de-bord', label: 'Tableau de bord', icone: LayoutDashboard },
@@ -27,6 +28,8 @@ const NAV: { id: Page; path: string; label: string; icone: LucideIcon }[] = [
   { id: 'dimes', path: '/collaborateur/dimes', label: 'Dîmes', icone: HandCoins },
   { id: 'offrandes', path: '/collaborateur/offrandes', label: 'Offrandes', icone: Gift },
   { id: 'depenses', path: '/collaborateur/depenses', label: 'Dépenses', icone: Wallet },
+  // Visible seulement avec « Membres → ajouter » : le collaborateur ajoute un membre sans voir la base
+  { id: 'membres', path: '/collaborateur/membres', label: 'Ajouter un membre', icone: Contact },
   { id: 'profil', path: '/collaborateur/profil', label: 'Mon profil', icone: User },
 ]
 
@@ -89,7 +92,7 @@ export default function CollaborateurApp({ onDeconnexion }: { onDeconnexion: () 
           <button className="cb-side-fermer" onClick={() => setMenuOuvert(false)} aria-label="Fermer le menu"><X size={20} /></button>
         </div>
         <nav>
-          {NAV.map((n) => (
+          {NAV.filter((n) => n.id !== 'membres' || can('membres', 'ajouter')).map((n) => (
             <NavLink key={n.id} to={n.path} className={({ isActive }) => (isActive ? 'on' : '')} onClick={() => setMenuOuvert(false)}>
               <n.icone size={18} strokeWidth={2} aria-hidden="true" />{n.label}
             </NavLink>
@@ -131,6 +134,7 @@ export default function CollaborateurApp({ onDeconnexion }: { onDeconnexion: () 
                 ? <VueDepenses peutAjouter={can('depenses', 'ajouter')} peutModifier={can('depenses', 'modifier')} estPasteur={false} />
                 : <div className="cb-page"><h1>Dépenses</h1><AccesRefuse quoi="aux dépenses" /></div>}
             />
+            <Route path="membres" element={can('membres', 'ajouter') ? <AjoutMembre /> : <div className="cb-page"><h1>Membres</h1><AccesRefuse quoi="à l'ajout de membres" /></div>} />
             <Route path="profil" element={<Profil />} />
             <Route path="*" element={<PageIntrouvableCollab />} />
           </Routes>

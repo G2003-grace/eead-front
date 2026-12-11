@@ -206,9 +206,9 @@ export default function RapportsDimes() {
       ]),
       [dep ? `Détail — ${libelleDepartement(dep)}` : 'Détail par fidèle']]
     if (listeDimanche) {
-      telechargerCsv(`${c.fichier}.csv`, [...tete, ['N°', 'Carnet', 'Nom', 'Prénom', 'Mode', 'Heure', 'Saisi par', 'Reçu', 'Montant (FCFA)'],
-        ...versements.map((d, i) => { const f = fidele.get(d.fideleId); return [i + 1, f?.carnet ?? '', f?.nom ?? '', f?.prenom ?? '', d.mode, d.heure.slice(0, 5), auteur(d), d.recu, d.montant] }),
-        ['', '', '', '', '', '', '', 'TOTAL', totalLignes]])
+      telechargerCsv(`${c.fichier}.csv`, [...tete, ['N°', 'Carnet', 'Nom', 'Prénom', 'Mode', 'Référence', 'Heure', 'Saisi par', 'Reçu', 'Montant (FCFA)'],
+        ...versements.map((d, i) => { const f = fidele.get(d.fideleId); return [i + 1, f?.carnet ?? '', f?.nom ?? '', f?.prenom ?? '', d.mode, d.reference ?? '', d.heure.slice(0, 5), auteur(d), d.recu, d.montant] }),
+        ['', '', '', '', '', '', '', '', 'TOTAL', totalLignes]])
     } else {
       telechargerCsv(`${c.fichier}.csv`, [...tete, ['Carnet', 'Nom', 'Prénom', ...colonnes.map((x) => x.label), 'Versements', 'Total (FCFA)'],
         ...lignes.map((l) => [l.f.carnet, l.f.nom, l.f.prenom, ...l.v, l.siennes.length, l.total]),

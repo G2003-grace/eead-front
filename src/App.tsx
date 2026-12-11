@@ -6,6 +6,7 @@ import type { LucideIcon } from 'lucide-react'
 import { useAuth } from './lib/auth'
 import type { Module } from './lib/types'
 import Fideles from './pages/Fideles'
+import Membres from './pages/Membres'
 import Collaborateurs from './pages/Collaborateurs'
 import Dashboard from './pages/Dashboard'
 import Dimes from './pages/Dimes'
@@ -15,7 +16,7 @@ import Depenses from './pages/Depenses'
 import Rapports from './pages/Rapports'
 import Journal from './pages/Journal'
 import EnteteImpression from './components/EnteteImpression'
-import { ChartLine, Gift, HandCoins, History, LayoutDashboard, LogOut, Menu, Settings, UserCog, Users, Wallet, X } from 'lucide-react'
+import { ChartLine, Contact, Gift, HandCoins, History, LayoutDashboard, LogOut, Menu, Settings, UserCog, Users, Wallet, X } from 'lucide-react'
 
 interface NavItem {
   id: string
@@ -32,6 +33,8 @@ const NAV: NavItem[] = [
   { id: 'offrandes', path: '/admin/offrandes', label: 'Offrandes et dons', icone: Gift, modules: ['offrandes', 'dons'] },
   { id: 'depenses', path: '/admin/depenses', label: 'Dépenses', icone: Wallet, modules: ['depenses'] },
   { id: 'fideles', path: '/admin/fideles', label: 'Fidèles', icone: Users, modules: ['fideles'] },
+  // Base des membres : réservée au pasteur (séparée des fidèles)
+  { id: 'membres', path: '/admin/membres', label: 'Membres', icone: Contact, adminOnly: true },
   { id: 'collaborateurs', path: '/admin/collaborateurs', label: 'Collaborateurs', icone: UserCog, adminOnly: true },
   { id: 'rapports', path: '/admin/rapports', label: 'Rapports', icone: ChartLine, modules: ['rapports'] },
   { id: 'journal', path: '/admin/journal', label: "Journal d'activité", icone: History, adminOnly: true },
@@ -136,6 +139,7 @@ export default function App() {
           <Route path="offrandes" element={<GardeAdmin item={navParId('offrandes')}><Offrandes /></GardeAdmin>} />
           <Route path="depenses" element={<GardeAdmin item={navParId('depenses')}><Depenses /></GardeAdmin>} />
           <Route path="fideles" element={<GardeAdmin item={navParId('fideles')}><Fideles /></GardeAdmin>} />
+          <Route path="membres" element={<GardeAdmin item={navParId('membres')}><Membres /></GardeAdmin>} />
           <Route path="collaborateurs" element={<GardeAdmin item={navParId('collaborateurs')}><Collaborateurs /></GardeAdmin>} />
           <Route path="rapports/*" element={<GardeAdmin item={navParId('rapports')}><Rapports /></GardeAdmin>} />
           <Route path="journal" element={<GardeAdmin item={navParId('journal')}><Journal /></GardeAdmin>} />

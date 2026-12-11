@@ -10,8 +10,8 @@ export interface FideleC {
   membreDepuis: string; baptise: boolean; notePastorale?: string; visitePastorale?: string
 }
 // RM-09 : chaque opération porte son auteur (id du compte collaborateur)
-export interface Dime { id: string; fideleId: string; date: string; heure: string; montant: number; mode: Mode; culte: string; recu: string; auteur?: string; auteurNom?: string }
-export interface OffrandeC { id: string; date: string; heure: string; categorie?: string; seance: string; montant: number; recu: string; auteur?: string; auteurNom?: string }
+export interface Dime { id: string; fideleId: string; date: string; heure: string; montant: number; mode: Mode; reference?: string; culte: string; recu: string; auteur?: string; auteurNom?: string }
+export interface OffrandeC { id: string; date: string; heure: string; categorie?: string; seance: string; montant: number; recu: string; mode?: string; reference?: string; auteur?: string; auteurNom?: string }
 export interface NouveauFideleC { nom: string; prenom: string; carnet: string; telephone: string; departement: string }
 
 // Compte collaborateur (créé et configuré par le pasteur, §3.4)
@@ -22,7 +22,7 @@ export interface CompteCollab {
 
 // Journal des actions d'un collaborateur (§5.7)
 export type TypeActionC = 'Connexion' | 'Ajout' | 'Modification' | 'Annulation' | 'Clôture' | 'Autre'
-export type ModuleActionC = 'Session' | 'Dîmes' | 'Offrandes' | 'Fidèles' | 'Comptes'
+export type ModuleActionC = 'Session' | 'Dîmes' | 'Offrandes' | 'Fidèles' | 'Membres' | 'Comptes'
 export interface ActionC {
   id: string; auteur: string; date: string; heure: string
   type: TypeActionC; module: ModuleActionC; description: string

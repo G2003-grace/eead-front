@@ -18,12 +18,12 @@ export interface BFidele {
 export interface BAuteur { id: string; nom: string; prenom: string }
 export interface BDime {
   id: string; fidele_id: string; user_id: string | null; montant: string; date_collecte: string
-  mode_paiement: string; culte: string; numero_recu: string | null; annulee: boolean; motif_annulation: string | null
+  mode_paiement: string; reference_paiement?: string | null; culte: string; numero_recu: string | null; annulee: boolean; motif_annulation: string | null
   note_correction: string | null; created_at: string; fidele?: BFidele | null; enregistre_par?: BAuteur | null
 }
 export interface BOffrande {
   id: string; user_id: string | null; montant: string; date_collecte: string; description: string | null
-  seance: string | null; categorie: string | null; mode_paiement: string; numero_recu: string | null
+  seance: string | null; categorie: string | null; mode_paiement: string; reference_paiement?: string | null; numero_recu: string | null
   annulee: boolean; motif_annulation: string | null; created_at: string; enregistre_par?: BAuteur | null
 }
 export interface BDepense {

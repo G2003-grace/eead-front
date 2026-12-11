@@ -20,6 +20,7 @@ export default function SaisieDimes({ fideles, dimes, clotures, recharger, ongle
   const [sel, setSel] = useState<FideleC | null>(null)
   const [montant, setMontant] = useState(0)
   const [mode, setMode] = useState<Mode>('Espèces')
+  const [reference, setReference] = useState('')
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
   const [tout, setTout] = useState(false)
@@ -37,11 +38,11 @@ export default function SaisieDimes({ fideles, dimes, clotures, recharger, ongle
     if (!sel) return setErr('Recherchez puis sélectionnez un fidèle.')
     if (montant <= 0) return setErr('Saisissez un montant supérieur à 0.')
     try {
-      await addDime({ fideleId: sel.id, date, montant, mode, culte: 'Dimanche culte' })
+      await addDime({ fideleId: sel.id, date, montant, mode, reference, culte: 'Dimanche culte' })
     } catch (e) { return setErr(e instanceof Error ? e.message : "L'enregistrement a échoué.") }
     await recharger()
     setMsg(`Dîme de ${fcfa(montant)} enregistrée pour ${sel.nom} ${sel.prenom} (carnet ${sel.carnet}).`)
-    setErr(''); setSel(null); setQ(''); setMontant(0)
+    setErr(''); setSel(null); setQ(''); setMontant(0); setReference('')
     rech.current?.focus()
   }
   const modifier = async (d: Dime) => {
@@ -91,6 +92,8 @@ export default function SaisieDimes({ fideles, dimes, clotures, recharger, ongle
               <span className="cb-montant"><input inputMode="numeric" value={montant ? num(montant) : ''} placeholder="0" onChange={(e) => setMontant(Number(e.target.value.replace(/\D/g, '')))} /><i>FCFA</i></span></label>
             <div className="cb-chips">Paliers : {PALIERS.map((p) => <button key={p} onClick={() => setMontant(montant + p)}>+ {num(p)}</button>)}</div>
             <div className="cb-chips" role="group" aria-label="Mode de paiement">{MODES.map((m) => <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{m}</button>)}</div>
+            {mode !== 'Espèces' && <label className="cb-champ">Référence de la transaction (facultatif)
+              <input value={reference} maxLength={100} autoComplete="off" placeholder={mode === 'Mobile Money' ? 'Ex : ID de la transaction MoMo' : 'Ex : référence du virement'} onChange={(e) => setReference(e.target.value)} /></label>}
           </div>
           <div className="cb-fin"><button className="cb-btn" onClick={() => void enregistrer()}>Enregistrer la dîme</button>
             <small>{sel ? `Attribution immédiate au carnet N° ${sel.carnet}` : 'Sélectionnez un fidèle'}</small></div>
@@ -101,16 +104,16 @@ export default function SaisieDimes({ fideles, dimes, clotures, recharger, ongle
         <div className="cb-row"><div><h2>Dîmes enregistrées pour la séance du {jourComplet(date)}</h2>
           <p className="cb-sub">Volume de la séance : {seance.length} fidèles enregistrés{seance[0] && <> • Dernier ajout à {seance[0].heure.slice(0, 5)}</>}</p></div>
           <div className="cb-icones"><button aria-label="Imprimer" title="Imprimer" onClick={() => window.print()}><Printer size={18} strokeWidth={2} aria-hidden="true" /></button>
-            <button aria-label="Exporter en CSV" onClick={() => telechargerCsv(`dimes-${date}.csv`, [['Fidèle', 'Carnet', 'Mode', 'Heure', 'Montant (FCFA)'], ...seance.map((d) => [`${fidele(d.fideleId)?.nom ?? ''} ${fidele(d.fideleId)?.prenom ?? ''}`, fidele(d.fideleId)?.carnet ?? '', d.mode, d.heure, d.montant])])}>⬇</button></div></div>
+            <button aria-label="Exporter en CSV" onClick={() => telechargerCsv(`dimes-${date}.csv`, [['Fidèle', 'Carnet', 'Mode', 'Référence', 'Heure', 'Montant (FCFA)'], ...seance.map((d) => [`${fidele(d.fideleId)?.nom ?? ''} ${fidele(d.fideleId)?.prenom ?? ''}`, fidele(d.fideleId)?.carnet ?? '', d.mode, d.reference ?? '', d.heure, d.montant])])}>⬇</button></div></div>
         <div className="cb-scroll">
           <table>
-            <thead><tr><th>Fidèle</th><th>N° de carnet</th><th>Mode</th><th>Heure de saisie</th><th className="r">Montant</th><th>Action</th></tr></thead>
+            <thead><tr><th>Fidèle</th><th>N° de carnet</th><th>Mode</th><th>Référence</th><th>Heure de saisie</th><th className="r">Montant</th><th>Action</th></tr></thead>
             <tbody>
               {affichees.map((d) => { const f = fidele(d.fideleId); return (
                 <tr key={d.id}><td><span className="cb-ini">{f ? initiales(f.nom, f.prenom) : '?'}</span><b>{f?.nom} {f?.prenom}</b></td><td><code>N° {f?.carnet}</code></td>
-                  <td>{d.mode}</td><td>{d.heure}</td><td className="r"><b>{num(d.montant)}</b> FCFA</td>
+                  <td>{d.mode}</td><td><code>{d.reference || '—'}</code></td><td>{d.heure}</td><td className="r"><b>{num(d.montant)}</b> FCFA</td>
                   <td>{!cloturee && <BoutonAutorise autorise={can('dimes', 'modifier')} className="cb-ic" label="Modifier le montant" onClick={() => void modifier(d)}><Pencil size={16} aria-hidden="true" /></BoutonAutorise>}</td></tr>) })}
-              {!seance.length && <tr><td colSpan={6} className="cb-vide">Aucune dîme enregistrée pour cette séance.</td></tr>}
+              {!seance.length && <tr><td colSpan={7} className="cb-vide">Aucune dîme enregistrée pour cette séance.</td></tr>}
             </tbody>
           </table>
         </div>

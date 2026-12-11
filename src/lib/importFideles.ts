@@ -155,7 +155,7 @@ const LIBELLES_CHAMPS: Record<ChampColonne, string> = {
 const formatDateLocale = (d: Date): string =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
-const normaliserDate = (val: unknown): { ok: boolean; valeur: string | null } => {
+export const normaliserDate = (val: unknown): { ok: boolean; valeur: string | null } => {
   if (val instanceof Date && !Number.isNaN(val.getTime())) {
     return { ok: true, valeur: formatDateLocale(val) }
   }
@@ -187,7 +187,7 @@ const extraireCellule = (v: unknown): unknown => {
   return v
 }
 
-const texte = (v: unknown): string => String(extraireCellule(v) ?? '').trim()
+export const texte = (v: unknown): string => String(extraireCellule(v) ?? '').trim()
 
 const normaliserDepartement = (val: string): { ok: boolean; valeur: string | null } => {
   if (!val) return { ok: true, valeur: null }
@@ -256,7 +256,7 @@ const separerNomPrenom = (complet: string): { nom: string; prenom: string } => {
   }
 }
 
-const decoderTexteCsv = (bytes: Uint8Array): string => {
+export const decoderTexteCsv = (bytes: Uint8Array): string => {
   if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
     return new TextDecoder('utf-16le').decode(bytes.subarray(2))
   }
@@ -291,7 +291,7 @@ const detecterSeparateurCsv = (contenu: string): string => {
   return maxScore > 0 ? meilleur : ';'
 }
 
-const lireCsv = (contenu: string): unknown[][] => {
+export const lireCsv = (contenu: string): unknown[][] => {
   const propre = contenu.replace(/^\uFEFF/, '')
   const sep = detecterSeparateurCsv(propre)
   const lignes: string[][] = []
@@ -441,13 +441,13 @@ const serieExcelVersIso = (serie: number, date1904: boolean): string => {
   return `${a}-${m}-${j}`
 }
 
-interface FeuilleLue {
+export interface FeuilleLue {
   nom: string
   rows: unknown[][]
   estClasseurExcel?: boolean
 }
 
-const lireXlsx = async (fichier: File): Promise<FeuilleLue[]> => {
+export const lireXlsx = async (fichier: File): Promise<FeuilleLue[]> => {
   const bytes = new Uint8Array(await fichier.arrayBuffer())
   const index = lireIndexZip(bytes)
 
@@ -1101,8 +1101,6 @@ export async function telechargerModeleImportFideles(): Promise<void> {
       nom: 'Fidèles',
       lignes: [
         ['N° de carnet', 'Nom', 'Prénom', 'Téléphone', 'Département', 'Statut', 'Sexe', 'Email', 'Adresse', 'Quartier', "Date d'adhésion", 'Baptisé', 'Note pastorale'],
-        ['A0120', 'KOUAMÉ', 'Jean-Luc', '+229 01 97 11 22 33', 'Homme', 'Membre', 'M', 'jean.kouame@exemple.org', 'Rue 12', 'Akassato', '2026-01-15', 'Oui', ''],
-        ['A0121', 'YAO', 'Marie-Claire', '+229 01 96 44 55 66', 'Femme', 'Membre', 'F', '', '', 'Calavi', '2026-02-01', 'Oui', 'Chorale'],
       ],
     },
     {
