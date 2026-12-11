@@ -6,6 +6,9 @@ import Pager from '../../components/Pager'
 import FormFidele from './FormFidele'
 import ImportFidelesModal from '../../components/ImportFidelesModal'
 import { telechargerModeleImportFideles } from '../../lib/importFideles'
+import { exporterFidelesExcel, exporterFidelesPdf, suffixeFichier } from '../../lib/exportFideles'
+import { DEPARTEMENTS, departementDe, NON_CLASSE } from '../../lib/config'
+import BoutonExporter from '../../components/BoutonExporter'
 import { AccesRefuse, BoutonAutorise } from '../Acces'
 
 import type { Dime, FideleC } from '../types'
@@ -18,6 +21,7 @@ export default function ListeFideles({ fideles, dimes, recharger, ouvrirFiche }:
   const [q, setQ] = useState('')
   const [tri, setTri] = useState('az')
   const [statut, setStatut] = useState('')
+  const [dep, setDep] = useState('')
   const [page, setPage] = useState(1)
   const [ajout, setAjout] = useState(false)
   const [importOuvert, setImportOuvert] = useState(false)
@@ -35,10 +39,11 @@ export default function ListeFideles({ fideles, dimes, recharger, ouvrirFiche }:
   const derniere = (id: string): Dime | undefined => dernieres.get(id)
   const lignes = useMemo(() => fideles
     .filter((f) => `${f.nom} ${f.prenom} ${f.carnet}`.toLowerCase().includes(q.toLowerCase()) &&
-      (!statut || (statut === 'aucun' ? f.statut === null : f.statut === statut)))
+      (!statut || (statut === 'aucun' ? f.statut === null : f.statut === statut)) &&
+      (!dep || departementDe(f.departement) === dep))
     .sort((a, b) => tri === 'recent' ? (dernieres.get(b.id)?.date ?? '').localeCompare(dernieres.get(a.id)?.date ?? '')
       : tri === 'za' ? b.nom.localeCompare(a.nom) : a.nom.localeCompare(b.nom)),
-  [fideles, dernieres, q, tri, statut])
+  [fideles, dernieres, q, tri, statut, dep])
 
   const pages = Math.max(1, Math.ceil(lignes.length / PAGE))
   const vue = lignes.slice((page - 1) * PAGE, page * PAGE)
@@ -79,6 +84,11 @@ export default function ListeFideles({ fideles, dimes, recharger, ouvrirFiche }:
       <div className="cb-head">
         <div><h1>Fidèles</h1><p className="cb-sub">Consultez la liste des membres enregistrés et accédez à leur carnet de dîmes.</p></div>
         <div className="cb-btns">
+          {/* Export : N° de carnet, nom, prénom (+ téléphone si le collaborateur peut le voir) */}
+          <BoutonExporter
+            onExcel={() => exporterFidelesExcel(lignes, can('fideles', 'modifier'), suffixeFichier(dep, !!(q || statut)))}
+            onPdf={() => exporterFidelesPdf(lignes, [dep ? `Département : ${dep}` : 'Tous les départements', ...(statut ? [`Statut : ${statut === 'aucun' ? 'sans statut' : statut}`] : []), ...(q ? [`Recherche : « ${q} »`] : [])], can('fideles', 'modifier'), suffixeFichier(dep, !!(q || statut)))}
+          />
           <BoutonAutorise autorise={can('fideles', 'ajouter')} className="cb-btn clair avec-icone" onClick={() => void telechargerModeleImportFideles()}><Download size={16} aria-hidden="true" />Modèle Excel</BoutonAutorise>
           <BoutonAutorise autorise={can('fideles', 'ajouter')} className="cb-btn clair avec-icone" onClick={() => { setMsg(''); setImportOuvert(true) }}><Upload size={16} aria-hidden="true" />Importer</BoutonAutorise>
           <BoutonAutorise autorise={can('fideles', 'ajouter')} onClick={() => { setMsg(''); setAjout(true) }}>+ Ajouter un fidèle</BoutonAutorise>
@@ -95,6 +105,10 @@ export default function ListeFideles({ fideles, dimes, recharger, ouvrirFiche }:
         <input placeholder="Rechercher par nom, prénom ou numéro de carnet" value={q} onChange={(e) => filtre(() => setQ(e.target.value))} aria-label="Recherche" />
         <select value={tri} onChange={(e) => filtre(() => setTri(e.target.value))} aria-label="Tri"><option value="az">Nom (A → Z)</option><option value="za">Nom (Z → A)</option><option value="recent">Dernière dîme récente</option></select>
         <select value={statut} onChange={(e) => filtre(() => setStatut(e.target.value))} aria-label="Statut"><option value="">Tous les statuts</option><option>Membre</option><option>Sous discipline</option><option value="aucun">Sans statut</option></select>
+        <select value={dep} onChange={(e) => filtre(() => setDep(e.target.value))} aria-label="Département">
+          <option value="">Tous les départements</option>
+          {[...DEPARTEMENTS, ...(fideles.some((f) => departementDe(f.departement) === NON_CLASSE) ? [NON_CLASSE] : [])].map((d) => <option key={d}>{d}</option>)}
+        </select>
         <small>{lignes.length} fidèle{lignes.length > 1 ? 's' : ''} affiché{lignes.length > 1 ? 's' : ''}</small>
       </div>
       <div className="cb-card nopad">

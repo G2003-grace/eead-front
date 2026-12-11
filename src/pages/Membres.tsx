@@ -80,8 +80,9 @@ export default function Membres() {
     const enModif = form?.membre
     const r = enModif ? await modifierMembre(enModif.id, v) : await ajouterMembre(v)
     if (r.ok && r.membre) {
-      if (enModif) { remplacer(r.membre); afficher(`La fiche de ${r.membre.nom_prenoms} a été modifiée.`) }
-      else { setMembres((l) => [...(l ?? []), r.membre!].sort((a, b) => a.nom_prenoms.localeCompare(b.nom_prenoms, 'fr'))); afficher(`${r.membre.nom_prenoms} a été ajouté(e) à la base des membres.`) }
+      const lien = r.fidelesMisAJour ? ' Sa fiche dans Fidèles est passée au statut « Membre ».' : ''
+      if (enModif) { remplacer(r.membre); afficher(`La fiche de ${r.membre.nom_prenoms} a été modifiée.${lien}`) }
+      else { setMembres((l) => [...(l ?? []), r.membre!].sort((a, b) => a.nom_prenoms.localeCompare(b.nom_prenoms, 'fr'))); afficher(`${r.membre.nom_prenoms} a été ajouté(e) à la base des membres.${lien}`) }
       setForm(null)
     }
     return r
@@ -236,10 +237,10 @@ export default function Membres() {
 
       {importOuvert && (
         <ImportMembresModal existants={tous} onClose={() => setImportOuvert(false)}
-          onImported={(importes, ignores) => {
+          onImported={(importes, ignores, lies) => {
             setImportOuvert(false)
             void charger()
-            afficher(`${importes} membre${importes > 1 ? 's' : ''} importé${importes > 1 ? 's' : ''}${ignores ? ` (${ignores} déjà présent${ignores > 1 ? 's' : ''} ou invalide${ignores > 1 ? 's' : ''}, ignoré${ignores > 1 ? 's' : ''})` : ''}.`)
+            afficher(`${importes} membre${importes > 1 ? 's' : ''} importé${importes > 1 ? 's' : ''}${ignores ? ` (${ignores} déjà présent${ignores > 1 ? 's' : ''} ou invalide${ignores > 1 ? 's' : ''}, ignoré${ignores > 1 ? 's' : ''})` : ''}.${lies ? ` ${lies} fidèle${lies > 1 ? 's sont passés' : ' est passé'} au statut « Membre » dans Fidèles.` : ''}`)
           }} />
       )}
     </div>

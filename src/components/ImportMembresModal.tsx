@@ -6,7 +6,7 @@ import type { AnalyseImportMembres, Membre } from '../lib/membres'
 interface Props {
   existants: Membre[]
   onClose: () => void
-  onImported: (importes: number, ignores: number) => void
+  onImported: (importes: number, ignores: number, fidelesMisAJour: number) => void
 }
 
 const APERCU_MAX = 100
@@ -41,6 +41,7 @@ export default function ImportMembresModal({ existants, onClose, onImported }: P
     setErreur('')
     let importes = 0
     let ignores = analyse.doublons + analyse.erreurs
+    let fidelesMisAJour = 0
     for (let i = 0; i < analyse.valides.length; i += LOT) {
       const r = await importerMembres(analyse.valides.slice(i, i + LOT))
       if (!r.ok) {
@@ -50,9 +51,10 @@ export default function ImportMembresModal({ existants, onClose, onImported }: P
       }
       importes += r.importes ?? 0
       ignores += r.ignores ?? 0
+      fidelesMisAJour += r.fidelesMisAJour ?? 0
     }
     setEnvoi(false)
-    onImported(importes, ignores)
+    onImported(importes, ignores, fidelesMisAJour)
   }
 
   const n = analyse?.valides.length ?? 0

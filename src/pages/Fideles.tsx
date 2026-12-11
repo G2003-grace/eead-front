@@ -7,6 +7,8 @@ import { notifier } from '../lib/dialogue'
 import FideleForm from '../components/FideleForm'
 import ImportFidelesModal from '../components/ImportFidelesModal'
 import { telechargerModeleImportFideles } from '../lib/importFideles'
+import { exporterFidelesExcel, exporterFidelesPdf, suffixeFichier } from '../lib/exportFideles'
+import BoutonExporter from '../components/BoutonExporter'
 import Pager from '../components/Pager'
 import type { Fidele } from '../lib/types'
 
@@ -101,17 +103,24 @@ export default function Fideles() {
           <h1>Annuaire des fidèles</h1>
           <p className="sub">Membres, départements et historique des contributions.</p>
         </div>
-        {can('fideles', 'ajouter') && (
-          <div className="btns">
-            <button className="ghost avec-icone" onClick={() => void telechargerModeleImportFideles()}>
-              <Download size={16} aria-hidden="true" />Modèle Excel
-            </button>
-            <button className="ghost avec-icone" onClick={() => { setMsg(''); setImportOuvert(true) }}>
-              <Upload size={16} aria-hidden="true" />Importer
-            </button>
-            <button className="btn" onClick={() => { setMsg(''); setAjout(true) }}>Ajouter un fidèle</button>
-          </div>
-        )}
+        <div className="btns">
+          {can('fideles', 'ajouter') && (
+            <>
+              <button className="ghost avec-icone" onClick={() => void telechargerModeleImportFideles()}>
+                <Download size={16} aria-hidden="true" />Modèle Excel
+              </button>
+              <button className="ghost avec-icone" onClick={() => { setMsg(''); setImportOuvert(true) }}>
+                <Upload size={16} aria-hidden="true" />Importer
+              </button>
+            </>
+          )}
+          {/* Export : N° de carnet, nom, prénom, téléphone et département (liste filtrée : un département choisi = ses fidèles seulement) */}
+          <BoutonExporter
+            onExcel={() => exporterFidelesExcel(liste, sensible, suffixeFichier(dep, !!q))}
+            onPdf={() => exporterFidelesPdf(liste, [dep ? `Département : ${dep}` : 'Tous les départements', ...(q ? [`Recherche : « ${q} »`] : [])], sensible, suffixeFichier(dep, !!q))}
+          />
+          {can('fideles', 'ajouter') && <button className="btn" onClick={() => { setMsg(''); setAjout(true) }}>Ajouter un fidèle</button>}
+        </div>
       </div>
 
       {msg && <p className="ok" role="status">{msg}</p>}

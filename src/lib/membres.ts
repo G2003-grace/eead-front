@@ -88,6 +88,8 @@ interface BMembre extends Partial<Record<ChampMembre, string | null>> {
   a_photo?: boolean
   created_at?: string
   enregistre_par?: { prenom?: string; nom?: string } | null
+  /** Fidèles passés au statut « Membre » par cette opération (lien avec la page Fidèles) */
+  fideles_mis_a_jour?: number
 }
 
 const versMembre = (b: BMembre): Membre => ({
@@ -109,9 +111,10 @@ export async function getMembres(): Promise<Membre[]> {
 }
 
 /** Ajout par le pasteur : renvoie la fiche créée. */
-export async function ajouterMembre(m: MembreSaisie): Promise<{ ok: boolean; membre?: Membre; erreur?: string }> {
+export async function ajouterMembre(m: MembreSaisie): Promise<{ ok: boolean; membre?: Membre; fidelesMisAJour?: number; erreur?: string }> {
   try {
-    return { ok: true, membre: versMembre(await api<BMembre>('/membres', { method: 'POST', sansBanniereErreur: true, body: versCorps(m) })) }
+    const b = await api<BMembre>('/membres', { method: 'POST', sansBanniereErreur: true, body: versCorps(m) })
+    return { ok: true, membre: versMembre(b), fidelesMisAJour: b.fideles_mis_a_jour ?? 0 }
   } catch (e) { return { ok: false, erreur: message(e, "L'enregistrement a échoué.") } }
 }
 
@@ -123,9 +126,10 @@ export async function ajouterMembreCollab(m: MembreSaisie): Promise<{ ok: boolea
   } catch (e) { return { ok: false, erreur: message(e, "L'enregistrement a échoué.") } }
 }
 
-export async function modifierMembre(id: string, m: MembreSaisie): Promise<{ ok: boolean; membre?: Membre; erreur?: string }> {
+export async function modifierMembre(id: string, m: MembreSaisie): Promise<{ ok: boolean; membre?: Membre; fidelesMisAJour?: number; erreur?: string }> {
   try {
-    return { ok: true, membre: versMembre(await api<BMembre>(`/membres/${id}`, { method: 'PUT', sansBanniereErreur: true, body: versCorps(m) })) }
+    const b = await api<BMembre>(`/membres/${id}`, { method: 'PUT', sansBanniereErreur: true, body: versCorps(m) })
+    return { ok: true, membre: versMembre(b), fidelesMisAJour: b.fideles_mis_a_jour ?? 0 }
   } catch (e) { return { ok: false, erreur: message(e, 'La modification a échoué.') } }
 }
 
@@ -133,10 +137,10 @@ export async function supprimerMembre(id: string): Promise<{ ok: boolean; erreur
   try { await api(`/membres/${id}`, { method: 'DELETE' }); return { ok: true } } catch (e) { return { ok: false, erreur: message(e, 'La suppression a échoué.') } }
 }
 
-export async function importerMembres(membres: Partial<MembreSaisie>[]): Promise<{ ok: boolean; importes?: number; ignores?: number; erreur?: string }> {
+export async function importerMembres(membres: Partial<MembreSaisie>[]): Promise<{ ok: boolean; importes?: number; ignores?: number; fidelesMisAJour?: number; erreur?: string }> {
   try {
-    const r = await api<{ importes: number; ignores: number }>('/membres/import', { method: 'POST', sansBanniereErreur: true, body: { membres: membres.map(versCorps) } })
-    return { ok: true, importes: r.importes, ignores: r.ignores }
+    const r = await api<{ importes: number; ignores: number; fideles_mis_a_jour?: number }>('/membres/import', { method: 'POST', sansBanniereErreur: true, body: { membres: membres.map(versCorps) } })
+    return { ok: true, importes: r.importes, ignores: r.ignores, fidelesMisAJour: r.fideles_mis_a_jour ?? 0 }
   } catch (e) { return { ok: false, erreur: message(e, "L'importation a échoué.") } }
 }
 
