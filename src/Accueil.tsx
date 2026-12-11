@@ -16,7 +16,7 @@ const CARTES = [
 /** Page d'accueil publique : message de bienvenue et accès à la connexion. */
 export default function Accueil({ onConnexion }: { onConnexion: () => void }) {
   const [eglise, setEglise] = useState<Eglise>({ nom: 'EEAD La Bénédiction', adresse: '', telephone: '', email: '' })
-  const [logo, setLogo] = useState(true) // public/logo.png s'affiche dès qu'il est déposé
+  const [logo, setLogo] = useState(true) // public/eead-logo.png s'affiche dès qu'il est déposé
   useEffect(() => { void api<Eglise>('/eglise').then((e) => setEglise((x) => ({ ...x, ...e }))).catch(() => undefined) }, [])
 
   return (
@@ -24,7 +24,7 @@ export default function Accueil({ onConnexion }: { onConnexion: () => void }) {
       <header className="acc-hero">
         <div className="acc-logo">
           {logo
-            ? <img src="/logo.png" alt="Logo des Assemblées de Dieu" onError={() => setLogo(false)} />
+            ? <img src="/eead-logo.png" alt="Logo des Assemblées de Dieu" onError={() => setLogo(false)} />
             : <svg viewBox="0 0 48 48" width="44" height="44" aria-label="Logo de l'église" role="img"><path d="M24 6v36M12 18h24" stroke="currentColor" strokeWidth="5" strokeLinecap="round" /></svg>}
         </div>
         <p className="acc-sur">Église Évangélique des Assemblées de Dieu</p>

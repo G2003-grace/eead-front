@@ -9,13 +9,23 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Bénédiction" />
-    <link rel="icon" type="image/png" href="/logo.png" />
-    <link rel="apple-touch-icon" href="/logo.png" />
+    <link rel="icon" type="image/png" href="/eead-logo.png" />
+    <link rel="apple-touch-icon" href="/eead-logo.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>Bénédiction</title>
+    <style>
+      .splash-pre{position:fixed;inset:0;display:grid;place-items:center;background:#fff;z-index:2000}
+      .splash-pre img{width:min(176px,46vw);height:auto;object-fit:contain;animation:eeadPreSplash 1.6s ease-in-out infinite alternate}
+      @keyframes eeadPreSplash{from{transform:scale(.97)}to{transform:scale(1.04)}}
+      @media(prefers-reduced-motion:reduce){.splash-pre img{animation:none}}
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="splash-pre" aria-label="Chargement de Bénédiction">
+        <img src="/eead-logo.png" alt="Logo EEAD La Bénédiction" />
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -629,3 +629,11 @@ table.plages tr.inactive td{color:#98a2b3}table.plages .r{text-align:right}
 .membre-form>.champ{margin-top:0}
 .membre-remarque{display:block;color:#9a6700;font-size:11.5px;margin-top:3px}
 @media(max-width:720px){.membre-sections{grid-template-columns:1fr}}
+
+/* ---- Écran de démarrage (logo direct sur la page, animé, sans cadre) ---- */
+@keyframes eead-splash-entree{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:scale(1)}}
+@keyframes eead-splash-respire{0%,100%{transform:scale(1) translateY(0)}50%{transform:scale(1.05) translateY(-4px)}}
+.splash-ecran{position:fixed;inset:0;display:grid;place-items:center;background:#fff;z-index:2000;opacity:1;transition:opacity .26s ease-out}
+.splash-ecran.sortie{opacity:0;pointer-events:none}
+.splash-logo{width:min(176px,46vw);height:auto;object-fit:contain;display:block;background:transparent;border:0;border-radius:0;box-shadow:none;animation:eead-splash-entree .45s cubic-bezier(.22,1,.36,1) both,eead-splash-respire 1.8s ease-in-out .45s infinite}
+@media(prefers-reduced-motion:reduce){.splash-logo{animation:none}.splash-ecran{transition:none}}

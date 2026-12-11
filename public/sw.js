@@ -2,12 +2,12 @@
 // Met en cache uniquement les ressources statiques de l'interface.
 // Les requêtes /api/* (données financières) ne sont JAMAIS mises en cache.
 
-const CACHE_NOM = 'eead-shell-v3'
+const CACHE_NOM = 'eead-shell-v4'
 const RESSOURCES_INITIALES = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/logo.png',
+  '/eead-logo.png',
 ]
 
 self.addEventListener('install', (event) => {

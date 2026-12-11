@@ -8,22 +8,22 @@
   "display": "standalone",
   "orientation": "any",
   "theme_color": "#0b4a8f",
-  "background_color": "#f4f6f9",
+  "background_color": "#ffffff",
   "icons": [
     {
-      "src": "/logo-192.png",
+      "src": "/eead-logo.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/logo-512.png",
+      "src": "/eead-logo.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/logo-maskable-512.png",
+      "src": "/eead-logo.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

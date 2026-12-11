@@ -12,7 +12,14 @@ import FormMotDePasse from './components/FormMotDePasse'
 import ChampMotDePasse from './components/ChampMotDePasse'
 import Accueil from './Accueil'
 import MotDePasseOublie from './components/MotDePasseOublie'
-import Chargement from './components/Chargement'
+
+function EcranDemarrage({ sortie }: { sortie: boolean }) {
+  return (
+    <div className={`splash-ecran${sortie ? ' sortie' : ''}`} role="status" aria-label="Chargement de Bénédiction">
+      <img className="splash-logo" src="/eead-logo.png" alt="Logo EEAD La Bénédiction" />
+    </div>
+  )
+}
 
 type Espace = 'admin' | 'collaborateur'
 interface Session { espace: Espace; profil: Profil }
@@ -117,8 +124,27 @@ export default function Racine() {
   const location = useLocation()
   const [session, setSession] = useState<Session | null>(null)
   const [verif, setVerif] = useState(() => !!getJeton())
+  const [introFini, setIntroFini] = useState(false)
+  const [splashSortie, setSplashSortie] = useState(false)
+  const [splashVisible, setSplashVisible] = useState(true)
   // Compte avec mot de passe temporaire : verrouille toute navigation jusqu'au changement
   const [aChoisir, setAChoisir] = useState<{ user: BUser; ancien?: string } | null>(null)
+
+  useEffect(() => {
+    const reduit = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const t = setTimeout(() => setIntroFini(true), reduit ? 150 : 950)
+    return () => clearTimeout(t)
+  }, [])
+
+  useEffect(() => {
+    if (verif || !introFini) return
+    const tSortie = setTimeout(() => setSplashSortie(true), 0)
+    const tFin = setTimeout(() => setSplashVisible(false), 280)
+    return () => {
+      clearTimeout(tSortie)
+      clearTimeout(tFin)
+    }
+  }, [verif, introFini])
 
   // Jeton encore valide → reprise de session sans perdre l'URL demandée (rechargement F5)
   useEffect(() => {
@@ -148,37 +174,36 @@ export default function Racine() {
   }
 
   if (verif) {
-    return (
-      <div className="ac">
-        <main className="ac-carte">
-          <Chargement label="Vérification de votre session…" compact />
-        </main>
-      </div>
-    )
+    return <EcranDemarrage sortie={false} />
   }
+
+  const splash = splashVisible ? <EcranDemarrage sortie={splashSortie} /> : null
 
   if (aChoisir) {
     const u = aChoisir.user
     return (
-      <div className="ac">
-        <main className="ac-carte">
-          <h1>Choisissez votre mot de passe</h1>
-          <p className="ac-sub">Bienvenue {u.prenom} {u.nom}. Le mot de passe reçu du pasteur est temporaire : choisissez maintenant votre propre mot de passe. Vous l'utiliserez à chaque connexion.</p>
-          <FormMotDePasse
-            theme="ac"
-            ancienConnu={aChoisir.ancien}
-            libelleAncien="Mot de passe reçu du pasteur"
-            texteBouton="Valider et continuer"
-            onSucces={() => {
-              const s = versSession({ ...u, doit_changer_mdp: false })
-              setAChoisir(null)
-              setSession(s)
-              navigate(accueilDe(s.espace), { replace: true })
-            }}
-          />
-          <button type="button" className="ac-lien" onClick={deconnecter}>Annuler et revenir à la connexion</button>
-        </main>
-      </div>
+      <>
+        <div className="ac">
+          <main className="ac-carte">
+            <h1>Choisissez votre mot de passe</h1>
+            <p className="ac-sub">Bienvenue {u.prenom} {u.nom}. Le mot de passe reçu du pasteur est temporaire : choisissez maintenant votre propre mot de passe. Vous l'utiliserez à chaque connexion.</p>
+            <FormMotDePasse
+              theme="ac"
+              ancienConnu={aChoisir.ancien}
+              libelleAncien="Mot de passe reçu du pasteur"
+              texteBouton="Valider et continuer"
+              onSucces={() => {
+                const s = versSession({ ...u, doit_changer_mdp: false })
+                setAChoisir(null)
+                setSession(s)
+                navigate(accueilDe(s.espace), { replace: true })
+              }}
+            />
+            <button type="button" className="ac-lien" onClick={deconnecter}>Annuler et revenir à la connexion</button>
+          </main>
+        </div>
+        {splash}
+      </>
     )
   }
 
@@ -187,53 +212,59 @@ export default function Racine() {
   if (!session) {
     const emailOubli = ((location.state ?? null) as NavState | null)?.email ?? ''
     return (
-      <Routes>
-        <Route path="/" element={<Accueil onConnexion={() => navigate('/connexion')} />} />
-        <Route
-          path="/connexion"
-          element={(
-            <EcranConnexion
-              onSucces={setSession}
-              onMotDePasseTemporaire={(u, ancien) => setAChoisir({ user: u, ancien })}
-            />
-          )}
-        />
-        <Route
-          path="/mot-de-passe-oublie"
-          element={(
-            <MotDePasseOublie
-              emailInitial={emailOubli}
-              onRetour={(m, e) => navigate('/connexion', { replace: true, state: { succes: m, email: e } })}
-            />
-          )}
-        />
-        <Route path="/admin/*" element={<Navigate to="/connexion" replace state={{ from: fromCourant }} />} />
-        <Route path="/collaborateur/*" element={<Navigate to="/connexion" replace state={{ from: fromCourant }} />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <>
+        <Routes>
+          <Route path="/" element={<Accueil onConnexion={() => navigate('/connexion')} />} />
+          <Route
+            path="/connexion"
+            element={(
+              <EcranConnexion
+                onSucces={setSession}
+                onMotDePasseTemporaire={(u, ancien) => setAChoisir({ user: u, ancien })}
+              />
+            )}
+          />
+          <Route
+            path="/mot-de-passe-oublie"
+            element={(
+              <MotDePasseOublie
+                emailInitial={emailOubli}
+                onRetour={(m, e) => navigate('/connexion', { replace: true, state: { succes: m, email: e } })}
+              />
+            )}
+          />
+          <Route path="/admin/*" element={<Navigate to="/connexion" replace state={{ from: fromCourant }} />} />
+          <Route path="/collaborateur/*" element={<Navigate to="/connexion" replace state={{ from: fromCourant }} />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+        {splash}
+      </>
     )
   }
 
   const accueilEspace = accueilDe(session.espace)
 
   return (
-    <Routes>
-      <Route path="/" element={<Navigate to={accueilEspace} replace />} />
-      <Route path="/connexion" element={<Navigate to={accueilEspace} replace />} />
-      <Route path="/mot-de-passe-oublie" element={<Navigate to={accueilEspace} replace />} />
-      <Route
-        path="/admin/*"
-        element={session.espace === 'admin'
-          ? <AuthProvider profilInitial={session.profil} onSignOut={deconnecter}><App /></AuthProvider>
-          : <Navigate to="/collaborateur/tableau-de-bord" replace />}
-      />
-      <Route
-        path="/collaborateur/*"
-        element={session.espace === 'collaborateur'
-          ? <CollaborateurApp onDeconnexion={deconnecter} />
-          : <Navigate to="/admin/tableau-de-bord" replace />}
-      />
-      <Route path="*" element={<Navigate to={accueilEspace} replace />} />
-    </Routes>
+    <>
+      <Routes>
+        <Route path="/" element={<Navigate to={accueilEspace} replace />} />
+        <Route path="/connexion" element={<Navigate to={accueilEspace} replace />} />
+        <Route path="/mot-de-passe-oublie" element={<Navigate to={accueilEspace} replace />} />
+        <Route
+          path="/admin/*"
+          element={session.espace === 'admin'
+            ? <AuthProvider profilInitial={session.profil} onSignOut={deconnecter}><App /></AuthProvider>
+            : <Navigate to="/collaborateur/tableau-de-bord" replace />}
+        />
+        <Route
+          path="/collaborateur/*"
+          element={session.espace === 'collaborateur'
+            ? <CollaborateurApp onDeconnexion={deconnecter} />
+            : <Navigate to="/admin/tableau-de-bord" replace />}
+        />
+        <Route path="*" element={<Navigate to={accueilEspace} replace />} />
+      </Routes>
+      {splash}
+    </>
   )
 }
