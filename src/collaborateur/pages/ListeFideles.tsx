@@ -152,10 +152,10 @@ export default function ListeFideles({ fideles, dimes, recharger, ouvrirFiche }:
       </div>
       <div className="cb-card nopad">
         <div className="cb-scroll"><table>
-          <thead><tr><th>N° carnet</th><th>Nom</th><th>Prénom</th>{voitDimes && <th>Dernière dîme enregistrée</th>}<th>Statut</th><th className="r">Actions</th></tr></thead>
+          <thead><tr><th style={{ position: 'sticky', left: 0, background: '#f8fafc', zIndex: 3 }}>N° carnet</th><th>Nom</th><th>Prénom</th>{voitDimes && <th>Dernière dîme enregistrée</th>}<th>Statut</th><th className="r">Actions</th></tr></thead>
           <tbody>
             {vue.map((f) => { const d = derniere(f.id); return (
-              <tr key={f.id}><td><code>{f.carnet}</code></td><td><b>{f.nom}</b></td><td>{f.prenom}</td>
+              <tr key={f.id}><td style={{ position: 'sticky', left: 0, background: '#fff', zIndex: 2 }}><code>{f.carnet}</code></td><td><b>{f.nom}</b></td><td>{f.prenom}</td>
                 {voitDimes && <td>{d ? <>{dateCourte(d.date)}<small className="bleu">{num(d.montant)} FCFA</small></> : '—'}</td>}
                 <td>{f.statut && <span className={f.statut === 'Membre' ? 'cb-tag' : 'cb-tag rouge'}>● {f.statut}</span>}</td>
                 <td className="r"><button className="cb-lien" onClick={() => ouvrirFiche(f.id)}>{voitDimes ? 'Historique' : 'Fiche'}</button><button className="cb-ic" aria-label="Modifier" title="Modification à venir" disabled><Pencil size={16} aria-hidden="true" /></button>{can('fideles', 'supprimer') && <button className="cb-ic" aria-label="Supprimer" title="Supprimer" onClick={() => void supprimer(f)}><Trash2 size={16} aria-hidden="true" /></button>}</td></tr>) })}

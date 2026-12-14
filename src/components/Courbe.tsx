@@ -77,7 +77,7 @@ export default function Courbe({ donnees, axe, series, description, hauteur = 26
   return (
     <div className="courbe" role="img" aria-label={description} style={{ height: hauteur, minHeight: hauteur, width: '100%', maxWidth: '100%', position: 'relative' }}>
       <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={hauteur}>
-        <ComposedChart data={donnees} margin={{ top: 24, right: 12, left: 4, bottom: 0 }}>
+        <ComposedChart data={donnees} margin={{ top: 24, right: 8, left: -12, bottom: 0 }}>
           <defs>
             {series.map((s) => (
               <linearGradient key={s.cle} id={`${id}-${s.cle}`} x1="0" y1="0" x2="0" y2="1">

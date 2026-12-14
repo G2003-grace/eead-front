@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { getBudgets, getRapport, getRapportPeriode } from '../lib/api'
-import type { RapportPeriodeData } from '../lib/api'
+import { getBudgets, getRapport, getRapportPeriode, getRepartitionCaisse, saveRepartitionCaisse } from '../lib/api'
+import type { RapportPeriodeData, RepartitionCaisse } from '../lib/api'
+import { notifier } from '../lib/dialogue'
 import type { Budget } from '../lib/types'
 import { fcfa, aujourdhui } from '../lib/config'
 import { telechargerCsv } from '../lib/export'
@@ -23,27 +24,33 @@ const quand = (iso: string): string => new Date(iso).toLocaleString('fr-FR', { d
 function VueFinanciere() {
   const anneeCourante = Number(aujourdhui().slice(0, 4))
   const moisCourant = Number(aujourdhui().slice(5, 7))
-  const [mode, setMode] = useState<'annee' | 'trimestre' | 'mois'>('annee')
+  const [mode, setMode] = useState<'annee' | 'semestre' | 'trimestre' | 'mois'>('annee')
   const [annee, setAnnee] = useState(anneeCourante)
+  const [semestre, setSemestre] = useState(() => (moisCourant <= 6 ? 1 : 2))
   const [trimestre, setTrimestre] = useState(() => Math.ceil(moisCourant / 3))
   const [mois, setMois] = useState(() => aujourdhui().slice(0, 7))
   const [d, setD] = useState<RapportPeriodeData | null>(null)
   const [budgets, setBudgets] = useState<Budget[]>([])
+  const [repCaisse, setRepCaisse] = useState<RepartitionCaisse>({ microfinance_vert: 0, microfinance_jaune: 0, banque: 0, caisse_physique: 0 })
+  const [repOuvert, setRepOuvert] = useState(false)
+  const [repForm, setRepForm] = useState<RepartitionCaisse>({ microfinance_vert: 0, microfinance_jaune: 0, banque: 0, caisse_physique: 0 })
+  const [savingRep, setSavingRep] = useState(false)
   const [prec, setPrec] = useState<{ entrees: number; sorties: number } | undefined>()
   const [type, setType] = useState('')
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
   const charger = useCallback(() => {
-    const val = mode === 'trimestre' ? trimestre : mode === 'mois' ? Number(mois.slice(5, 7)) : 1
+    const val = mode === 'semestre' ? semestre : mode === 'trimestre' ? trimestre : mode === 'mois' ? Number(mois.slice(5, 7)) : 1
     const an = mode === 'mois' ? Number(mois.slice(0, 4)) : annee
     void getRapportPeriode(mode, an, val).then(setD).catch(() => undefined)
     void getBudgets(an).then(setBudgets).catch(() => setBudgets([]))
+    void getRepartitionCaisse().then(setRepCaisse).catch(() => undefined)
     if (mode === 'mois') {
       void getRapport(moisAvant(mois)).then((r) => setPrec({ entrees: r.totaux.dimes + r.totaux.offrandes + r.totaux.dons, sorties: r.totaux.depenses })).catch(() => setPrec(undefined))
     } else {
       setPrec(undefined)
     }
-  }, [mode, annee, trimestre, mois])
+  }, [mode, annee, semestre, trimestre, mois])
   useEffect(() => { charger() }, [charger])
   useActualisation(charger) // solde recalculé après chaque saisie, toutes les 30 s et au retour sur l'onglet
 
@@ -54,7 +61,6 @@ function VueFinanciere() {
 
   const t = d.totaux
   const total = t.dimes + t.offrandes + t.dons
-  const repart = [{ n: 'Dîmes', v: t.dimes, c: '' }, { n: 'Offrandes', v: t.offrandes, c: '' }]
 
   const pages = Math.max(1, Math.ceil(liste.length / PAGE))
   const vue = liste.slice((page - 1) * PAGE, page * PAGE)
@@ -74,8 +80,9 @@ function VueFinanciere() {
 
       <div className="card rapports-tools">
         <label className="champ">Vue
-          <select value={mode} onChange={(e) => { setMode(e.target.value as 'annee' | 'trimestre' | 'mois'); setPage(1) }}>
+          <select value={mode} onChange={(e) => { setMode(e.target.value as 'annee' | 'semestre' | 'trimestre' | 'mois'); setPage(1) }}>
             <option value="annee">Annuelle (depuis janvier)</option>
+            <option value="semestre">Semestrielle</option>
             <option value="trimestre">Trimestrielle</option>
             <option value="mois">Mensuelle</option>
           </select>
@@ -86,6 +93,14 @@ function VueFinanciere() {
           </label>
         ) : (
           <label className="champ">Période d'analyse<input type="month" value={mois} onChange={(e) => { if (e.target.value) { setMois(e.target.value); setPage(1) } }} /></label>
+        )}
+        {mode === 'semestre' && (
+          <label className="champ">Semestre
+            <select value={semestre} onChange={(e) => { setSemestre(Number(e.target.value)); setPage(1) }}>
+              <option value={1}>S1 (Janv – Juin)</option>
+              <option value={2}>S2 (Juil – Déc)</option>
+            </select>
+          </label>
         )}
         {mode === 'trimestre' && (
           <label className="champ">Trimestre
@@ -109,14 +124,14 @@ function VueFinanciere() {
 
       <div className="grid2">
         <div className="card">
-          <h2>{mode === 'annee' ? `Entrées et dépenses ${annee}` : mode === 'trimestre' ? `Entrées et dépenses T${trimestre} ${annee}` : 'Entrées et dépenses par semaine'}</h2>
+          <h2>{mode === 'annee' ? `Entrées et dépenses ${annee}` : mode === 'semestre' ? `Entrées et dépenses S${semestre} ${annee}` : mode === 'trimestre' ? `Entrées et dépenses T${trimestre} ${annee}` : 'Entrées et dépenses par semaine'}</h2>
           <p className="sub">Argent reçu (dîmes, offrandes) et argent dépensé</p>
           {mode === 'mois' ? (
             <GraphiqueSemaines mois={mois} entrees={d.semaines} sorties={d.semainesSorties} precedent={prec} />
           ) : (
             <div style={{ width: '100%', height: 260 }}>
               <ResponsiveContainer>
-                <LineChart data={d.series} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
+                <LineChart data={d.series} margin={{ top: 10, right: 8, left: -12, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="label" />
                   <YAxis tickFormatter={court} width={58} />
@@ -129,24 +144,49 @@ function VueFinanciere() {
           )}
         </div>
         <div className="card">
-          <h2>Répartition</h2><p className="sub">Par type de contribution</p>
-          {repart.map((r) => (
-            <div key={r.n} className="rep"><div className="between"><span>{r.n}</span><span>{fcfa(r.v)} ({pct(r.v, total)})</span></div><div className={`prog ${r.c}`}><i style={{ width: pct(r.v, total) }} /></div></div>
-          ))}
-          <div style={{ borderTop: '1px solid #e5e7eb', marginTop: 12, paddingTop: 12 }}>
-            <div className="rep"><div className="between"><span>Dépenses</span><span>{fcfa(t.depenses)} ({pct(t.depenses, total)})</span></div><div className="prog rouge"><i style={{ width: pct(t.depenses, total) }} /></div></div>
+          <h2>Répartition de la caisse</h2><p className="sub">Ventilation du solde par compte (sans dépense)</p>
+          {(() => {
+            const soldeDispo = Math.max(0, total - t.depenses)
+            const autres = repCaisse.microfinance_vert + repCaisse.microfinance_jaune + repCaisse.banque
+            const physique = Math.max(0, soldeDispo - autres)
+            const comptes = [
+              { n: 'Microfinance (Vert)', v: repCaisse.microfinance_vert, color: '#16a34a' },
+              { n: 'Compte Épargne', v: repCaisse.microfinance_jaune, color: '#eab308' },
+              { n: 'Banque (Bleu)', v: repCaisse.banque, color: '#2563eb' },
+              { n: 'Caisse (Caisse physique)', v: physique, color: '#475569' },
+            ]
+            const base = Math.max(soldeDispo, autres)
+            return comptes.map((r) => (
+              <div key={r.n} className="rep">
+                <div className="between"><span>{r.n}</span><span>{fcfa(r.v)} ({pct(r.v, base)})</span></div>
+                <div className="prog"><i style={{ width: pct(r.v, base), background: r.color }} /></div>
+              </div>
+            ))
+          })()}
+          <div className="between note" style={{ alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span>Solde Trésorerie</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <b className={total - t.depenses >= 0 ? 'vert' : 'rouge-txt'} style={{ fontSize: 18 }}>{total - t.depenses < 0 ? '−' : ''}{fcfa(Math.abs(total - t.depenses))}</b>
+              <button
+                type="button"
+                className="ghost"
+                style={{ padding: '4px 10px', fontSize: 12 }}
+                onClick={() => { setRepForm({ ...repCaisse }); setRepOuvert(true) }}
+              >
+                Répartir
+              </button>
+            </div>
           </div>
-          <div className="between note"><span>Solde</span><b className={total - t.depenses >= 0 ? 'vert' : 'rouge-txt'} style={{ fontSize: 18 }}>{total - t.depenses < 0 ? '−' : ''}{fcfa(Math.abs(total - t.depenses))}</b></div>
         </div>
       </div>
 
-      <div className="card nopad" style={{ marginBottom: 20 }}>
+      <div className="card nopad" style={{ marginBottom: 20, minWidth: 0, maxWidth: '100%' }}>
         <div className="table-head" style={{ padding: '14px 18px' }}><b>Tableau des écarts (Budget vs Réalisé)</b></div>
-        <div className="table-wrap">
+        <div className="table-wrap" style={{ overflowX: 'auto' }}>
           <table>
             <thead>
               <tr>
-                <th>Catégorie</th>
+                <th style={{ position: 'sticky', left: 0, background: '#f8fafc', zIndex: 3 }}>Catégorie</th>
                 <th className="r" style={{ textAlign: 'right' }}>Budget prévu</th>
                 <th className="r" style={{ textAlign: 'right' }}>Dépensé (Réalisé)</th>
                 <th className="r" style={{ textAlign: 'right' }}>Écart</th>
@@ -165,7 +205,7 @@ function VueFinanciere() {
                   const taux = prevu > 0 ? Math.round((realise / prevu) * 100) : (realise > 0 ? 100 : 0)
                   return (
                     <tr key={cat}>
-                      <td><b>{cat}</b></td>
+                      <td style={{ position: 'sticky', left: 0, background: '#fff', zIndex: 2 }}><b>{cat}</b></td>
                       <td className="r">{fcfa(prevu)}</td>
                       <td className="r">{fcfa(realise)}</td>
                       <td className={`r ${ecart >= 0 ? 'vert' : 'rouge-txt'}`}>{ecart < 0 ? '−' : '+'}{fcfa(Math.abs(ecart))}</td>
@@ -201,6 +241,53 @@ function VueFinanciere() {
         </div>
         <Pager page={page} pages={pages} onPage={setPage} texte={`Affichage de ${liste.length ? (page - 1) * PAGE + 1 : 0} à ${Math.min(page * PAGE, liste.length)} sur ${q || type ? liste.length : d.total} entrées pour la période`} />
       </div>
+
+      {repOuvert && (
+        <div className="cb-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }} onClick={() => !savingRep && setRepOuvert(false)}>
+          <div className="card" role="dialog" aria-modal="true" aria-label="Répartition de la caisse" style={{ width: 'min(460px, 100%)', maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+            <h2 style={{ marginTop: 0 }}>Répartition de la caisse</h2>
+            <p className="sub">Solde disponible : <b>{fcfa(total - t.depenses)}</b></p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, margin: '14px 0' }}>
+              <label className="champ">Microfinance (Vert)
+                <input type="number" min={0} value={repForm.microfinance_vert} onChange={(e) => setRepForm({ ...repForm, microfinance_vert: Number(e.target.value) || 0 })} />
+              </label>
+              <label className="champ">Compte Épargne
+                <input type="number" min={0} value={repForm.microfinance_jaune} onChange={(e) => setRepForm({ ...repForm, microfinance_jaune: Number(e.target.value) || 0 })} />
+              </label>
+              <label className="champ">Banque (Bleu)
+                <input type="number" min={0} value={repForm.banque} onChange={(e) => setRepForm({ ...repForm, banque: Number(e.target.value) || 0 })} />
+              </label>
+              <div className="between note" style={{ padding: '8px 10px', background: '#f8fafc', borderRadius: 6, border: '1px solid #e2e8f0' }}>
+                <span>Caisse (Caisse physique — automatique)</span>
+                <b>{fcfa(Math.max(0, (total - t.depenses) - (repForm.microfinance_vert + repForm.microfinance_jaune + repForm.banque)))}</b>
+              </div>
+            </div>
+            <p className="note" style={{ marginBottom: 14 }}>
+              Total réparti hors caisse : <b>{fcfa(repForm.microfinance_vert + repForm.microfinance_jaune + repForm.banque)}</b>
+            </p>
+            <div className="btns" style={{ justifyContent: 'flex-end' }}>
+              <button type="button" className="ghost" disabled={savingRep} onClick={() => setRepOuvert(false)}>Annuler</button>
+              <button
+                type="button"
+                className="btn"
+                disabled={savingRep}
+                onClick={async () => {
+                  const physique = Math.max(0, (total - t.depenses) - (repForm.microfinance_vert + repForm.microfinance_jaune + repForm.banque))
+                  setSavingRep(true)
+                  const r = await saveRepartitionCaisse({ ...repForm, caisse_physique: physique })
+                  setSavingRep(false)
+                  if (!r.ok) { notifier(false, r.erreur ?? 'Erreur lors de la sauvegarde.'); return }
+                  if (r.data) setRepCaisse(r.data)
+                  setRepOuvert(false)
+                  notifier(true, 'Répartition de la caisse enregistrée.')
+                }}
+              >
+                {savingRep ? 'Enregistrement…' : 'Enregistrer'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

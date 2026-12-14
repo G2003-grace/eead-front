@@ -434,25 +434,26 @@ export async function telechargerPdfTableau(p: PdfTableauParams): Promise<void> 
   doc.text('Temple « La Bénédiction » d\'Akassato', xTexte, 19.5)
 
   const dateEdit = proprePdf(new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }))
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(11)
-  doc.setTextColor(16, 24, 40)
-  doc.text(proprePdf(p.titreDocument), pageW - marge, 14.5, { align: 'right' })
-
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8.5)
-  doc.setTextColor(102, 112, 133)
-  doc.text(`Édité le ${dateEdit}`, pageW - marge, 19.5, { align: 'right' })
 
   doc.setDrawColor(48, 48, 144)
   doc.setLineWidth(0.5)
   doc.line(marge, 25, pageW - marge, 25)
 
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(11)
+  doc.setTextColor(16, 24, 40)
+  doc.text(proprePdf(p.titreDocument), marge, 31)
+
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(8.5)
+  doc.setTextColor(102, 112, 133)
+  doc.text(`Édité le ${dateEdit}`, pageW - marge, 31, { align: 'right' })
+
   doc.setFontSize(8.5)
   doc.setTextColor(52, 64, 84)
   const resumeLignes = doc.splitTextToSize(p.resume.map(proprePdf).join('   |   '), pageW - marge * 2) as string[]
-  doc.text(resumeLignes, marge, 30.5)
-  const startY = 30.5 + resumeLignes.length * 4 + 2
+  doc.text(resumeLignes, marge, 36.5)
+  const startY = 36.5 + resumeLignes.length * 4 + 2
 
   const body = p.lignes.length
     ? p.lignes.map((r) => r.map((v) => (typeof v === 'number' ? fmtPdf(v) : proprePdf(v))))

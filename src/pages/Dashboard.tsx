@@ -43,7 +43,7 @@ export default function Dashboard({ onVoirJournal }: { onVoirJournal?: () => voi
   const cartes = [
     { nom: 'Total des dîmes', ...d.dimes, c: '' },
     { nom: 'Total des offrandes', ...d.offrandes, c: '' },
-    { nom: 'Total des dons', ...d.dons, c: 'rouge' },
+    { nom: 'Total des dépenses', ...d.depenses, c: 'rouge' },
   ]
 
   const exporterExcelGlobal = async () => {
@@ -313,12 +313,18 @@ export default function Dashboard({ onVoirJournal }: { onVoirJournal?: () => voi
         <div className="colonne">
         <div className="card">
           <h2>Répartition</h2><p className="sub">Par type de contribution</p>
-          {cartes.map((c) => (
+          {cartes.slice(0, 2).map((c) => (
             <div key={c.nom} className="rep">
               <div className="between"><span>{c.nom.replace('Total des ', '').replace(/^./, (x) => x.toUpperCase())}</span><span>{pct(c.total, total)}</span></div>
               <div className={`prog ${c.c}`}><i style={{ width: pct(c.total, total) }} /></div>
             </div>
           ))}
+          <div style={{ borderTop: '1px solid #e5e7eb', marginTop: 12, paddingTop: 12 }}>
+            <div className="rep">
+              <div className="between"><span>Dépenses</span><span>{pct(d.depenses.total, total)}</span></div>
+              <div className="prog rouge"><i style={{ width: pct(d.depenses.total, total) }} /></div>
+            </div>
+          </div>
           <p className="note">Total cumulé vérifié et audité</p>
         </div>
         <div className="card prevision">

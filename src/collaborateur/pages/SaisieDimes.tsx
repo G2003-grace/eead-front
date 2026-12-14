@@ -108,14 +108,14 @@ export default function SaisieDimes({ fideles, dimes, clotures, recharger, ongle
       nomFichier: `recap-dimes-${date}.pdf`,
       titreDocument: `Récapitulatif des dîmes — ${jourComplet(date)}`,
       resume: [`Saisi par : ${moi.prenom} ${moi.nom}`, `Enregistrements : ${seance.length}`, `Total : ${fcfa(total)}`],
-      entetes: ['Fidèle', 'N° carnet', 'Mode', 'Heure', 'Montant (FCFA)'],
+      entetes: ['Fidèle', 'N° carnet', 'Mode', 'Montant (FCFA)'],
       lignes: seance.map((d) => {
         const f = fidele(d.fideleId)
-        return [`${f?.nom ?? ''} ${f?.prenom ?? ''}`.trim(), f?.carnet ?? '', d.mode, d.heure.slice(0, 5), d.montant]
+        return [`${f?.nom ?? ''} ${f?.prenom ?? ''}`.trim(), f?.carnet ?? '', d.mode, d.montant]
       }),
-      pied: ['TOTAL', '', '', '', total],
-      colonnesDroite: [4],
-      colonnesGras: [0, 4],
+      pied: ['TOTAL', '', '', total],
+      colonnesDroite: [3],
+      colonnesGras: [0, 3],
     })
   }
 
@@ -183,7 +183,7 @@ export default function SaisieDimes({ fideles, dimes, clotures, recharger, ongle
 
       {recapOuvert && (
         <div className="cb-overlay" onClick={() => !envoi && setRecapOuvert(false)}>
-          <div className="cb-modal" role="dialog" aria-modal="true" aria-label="Récapitulatif de saisie" style={{ width: 'min(680px, 100%)' }} onClick={(e) => e.stopPropagation()}>
+          <div className="cb-modal" role="dialog" aria-modal="true" aria-label="Récapitulatif de saisie" style={{ width: 'min(680px, 94vw)', maxWidth: '100%', boxSizing: 'border-box', maxHeight: '88vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <h2>Récapitulatif de vos saisies — {jourComplet(date)}</h2>
             <p className="cb-sub">{seance.length} enregistrement(s) • Total : <b>{fcfa(total)}</b></p>
             <div className="cb-scroll" style={{ maxHeight: '50vh', margin: '12px 0' }}>
@@ -206,14 +206,14 @@ export default function SaisieDimes({ fideles, dimes, clotures, recharger, ongle
               </table>
             </div>
             <div className="cb-row" style={{ flexWrap: 'wrap', gap: 8 }}>
-              <div className="cb-btns">
+              <div className="cb-btns" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 <button type="button" className="cb-btn clair" onClick={() => telechargerCsv(`recap-dimes-${date}.csv`, [['Fidèle', 'Carnet', 'Mode', 'Heure', 'Montant (FCFA)'], ...seance.map((d) => [`${fidele(d.fideleId)?.nom ?? ''} ${fidele(d.fideleId)?.prenom ?? ''}`, fidele(d.fideleId)?.carnet ?? '', d.mode, d.heure.slice(0, 5), d.montant]), ['TOTAL', '', '', '', total]])}>Exporter Excel</button>
                 <button type="button" className="cb-btn clair" onClick={exporterRecapPdf}>Exporter PDF</button>
                 <button type="button" className="cb-btn clair" onClick={() => window.print()}>Imprimer</button>
               </div>
-              <div className="cb-btns">
+              <div className="cb-btns" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 <button type="button" className="cb-btn clair" disabled={envoi} onClick={() => setRecapOuvert(false)}>Fermer</button>
-                <button type="button" className="cb-btn" disabled={envoi} onClick={() => void confirmerCloture()}>{envoi ? 'Validation…' : 'Confirmer et clôturer'}</button>
+                <button type="button" className="cb-btn" disabled={envoi} onClick={() => void confirmerCloture()}>{envoi ? 'Validation…' : 'Valider'}</button>
               </div>
             </div>
           </div>

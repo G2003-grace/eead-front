@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { exporterDimesExcelParDepartement } from '../../lib/export'
+import { DEPARTEMENTS, departementDe, libelleDepartement, NON_CLASSE } from '../../lib/config'
 import { notifier } from '../../lib/dialogue'
 import Pager from '../../components/Pager'
 import { can, modifierFideleChampC } from '../collabApi'
@@ -14,6 +15,7 @@ const PAGE = 20
 export default function RegistreAnnuel({ fideles, dimes, recharger, onOuvrirMois, onglets }: Props) {
   const [annee, setAnnee] = useState(() => new Date().getFullYear())
   const [q, setQ] = useState('')
+  const [dep, setDep] = useState('')
   const [statut, setStatut] = useState('')
   const [ordre, setOrdre] = useState('carnet')
   const [page, setPage] = useState(1)
@@ -40,6 +42,7 @@ export default function RegistreAnnuel({ fideles, dimes, recharger, onOuvrirMois
 
   const filtrees = lignes
     .filter((l) => `${l.f.carnet} ${l.f.nom} ${l.f.prenom}`.toLowerCase().includes(q.toLowerCase()) &&
+      (!dep || departementDe(l.f.departement) === dep) &&
       (!statut || (statut === 'aucun' ? l.f.statut === null : l.f.statut === statut)))
     .sort((a, b) => ordre === 'total' ? b.total - a.total : ordre === 'nom' ? a.f.nom.localeCompare(b.f.nom) : ordre === 'carnet-desc' ? b.f.carnet.localeCompare(a.f.carnet) : a.f.carnet.localeCompare(b.f.carnet))
   const totauxMois = Array.from({ length: 12 }, (_, i) => filtrees.reduce((s, l) => s + l.v[i], 0))
@@ -133,6 +136,11 @@ export default function RegistreAnnuel({ fideles, dimes, recharger, onOuvrirMois
 
       <div className="cb-card cb-tools">
         <input placeholder="Rechercher par N° Carnet, Nom ou Prénom…" value={q} onChange={(e) => filtre(() => setQ(e.target.value))} aria-label="Recherche" />
+        <select value={dep} onChange={(e) => filtre(() => setDep(e.target.value))} aria-label="Département">
+          <option value="">Tous les départements</option>
+          {DEPARTEMENTS.map((d) => <option key={d} value={d}>{libelleDepartement(d)}</option>)}
+          <option value={NON_CLASSE}>Non classé</option>
+        </select>
         <label className="cb-champ-inline">Statut
           <select value={statut} onChange={(e) => filtre(() => setStatut(e.target.value))}><option value="">Tous les fidèles</option><option>Membre</option><option>Sous discipline</option><option value="aucun">Sans statut</option></select></label>
         <label className="cb-champ-inline">Ordre

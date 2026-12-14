@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { exporterDimesExcelParDepartement } from '../../lib/export'
+import { DEPARTEMENTS, departementDe, libelleDepartement, NON_CLASSE } from '../../lib/config'
 import { confirmer, notifier } from '../../lib/dialogue'
 import Pager from '../../components/Pager'
 import { addDime, can, modifierDime, modifierFideleChampC, supprimerDimeC } from '../collabApi'
@@ -34,6 +35,7 @@ export default function RegistreMensuel({ fideles, dimes, clotures, recharger, m
     onMoisChange?.(m)
   }
   const [q, setQ] = useState('')
+  const [dep, setDep] = useState('')
   const [page, setPage] = useState(1)
   const [edit, setEdit] = useState<CelluleEdit | null>(null)
   const savingRef = useRef(false)
@@ -50,7 +52,10 @@ export default function RegistreMensuel({ fideles, dimes, clotures, recharger, m
     return { lignes, duMois }
   }, [tous, fideles, mois, dim])
 
-  const filtrees = lignes.filter((l) => `${l.f.carnet} ${l.f.nom} ${l.f.prenom}`.toLowerCase().includes(q.toLowerCase()))
+  const filtrees = lignes.filter((l) =>
+    `${l.f.carnet} ${l.f.nom} ${l.f.prenom}`.toLowerCase().includes(q.toLowerCase()) &&
+    (!dep || departementDe(l.f.departement) === dep),
+  )
   const totauxDates = dim.map((_, i) => filtrees.reduce((s, l) => s + l.v[i], 0))
   const totalGeneral = totauxDates.reduce((a, b) => a + b, 0)
   const [exportEnCours, setExportEnCours] = useState(false)
@@ -238,6 +243,11 @@ export default function RegistreMensuel({ fideles, dimes, clotures, recharger, m
 
       <div className="cb-card cb-tools">
         <input placeholder="Rechercher par N° Carnet, Nom ou Prénom…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} aria-label="Recherche" />
+        <select value={dep} onChange={(e) => { setDep(e.target.value); setPage(1) }} aria-label="Département">
+          <option value="">Tous les départements</option>
+          {DEPARTEMENTS.map((d) => <option key={d} value={d}>{libelleDepartement(d)}</option>)}
+          <option value={NON_CLASSE}>Non classé</option>
+        </select>
         <small><b>{lignes.length}</b> fidèles inscrits au registre ce mois</small>
       </div>
 

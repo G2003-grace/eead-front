@@ -178,11 +178,11 @@ export default function Fideles() {
         </div>
         <div className="scroll">
           <table>
-            <thead><tr><th>Nom et prénom</th><th>Carnet</th>{sensible && <th>Téléphone</th>}<th>Département</th><th></th></tr></thead>
+            <thead><tr><th style={{ position: 'sticky', left: 0, background: '#f8fafc', zIndex: 3 }}>Nom et prénom</th><th>Carnet</th>{sensible && <th>Téléphone</th>}<th>Département</th><th></th></tr></thead>
             <tbody>
               {vue.map((f) => (
                 <tr key={f.id} onClick={() => ouvrirDetails(f)} className="click">
-                  <td><div className="cell-user"><span className="av">{initiales(f)}</span><span>{f.nom} {f.prenom}</span></div></td>
+                  <td style={{ position: 'sticky', left: 0, background: '#fff', zIndex: 2 }}><div className="cell-user"><span className="av">{initiales(f)}</span><span>{f.nom} {f.prenom}</span></div></td>
                   <td>{f.carnet}</td>
                   {sensible && <td>{f.telephone}</td>}
                   <td><span className={`tag ${classeDepartement(f.departement)}`}>{f.departement || NON_CLASSE}</span></td>

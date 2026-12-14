@@ -441,7 +441,7 @@ export interface RapportPeriodeData extends RapportData {
 const MOIS_COURTS_FR = ['Janv', 'Févr', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sept', 'Oct', 'Nov', 'Déc']
 
 export async function getRapportPeriode(
-  mode: 'annee' | 'trimestre' | 'mois',
+  mode: 'annee' | 'semestre' | 'trimestre' | 'mois',
   annee: number,
   valeur: number,
 ): Promise<RapportPeriodeData> {
@@ -460,8 +460,8 @@ export async function getRapportPeriode(
   const q = { annee: String(annee) }
   const [dimes, offrandes, deps] = await Promise.all([tout<BDime>('/dimes', q), tout<BOffrande>('/offrandes', q), toutesDepenses(q)])
 
-  const moisDebut = mode === 'trimestre' ? (valeur - 1) * 3 + 1 : 1
-  const moisFin = mode === 'trimestre' ? valeur * 3 : 12
+  const moisDebut = mode === 'trimestre' ? (valeur - 1) * 3 + 1 : mode === 'semestre' ? (valeur - 1) * 6 + 1 : 1
+  const moisFin = mode === 'trimestre' ? valeur * 3 : mode === 'semestre' ? valeur * 6 : 12
   const dansPeriode = (dateStr: string) => {
     const m = Number(dateStr.slice(5, 7))
     return m >= moisDebut && m <= moisFin
@@ -527,6 +527,24 @@ export async function deleteBudget(id: string): Promise<{ ok: boolean; erreur?: 
     await api(`/budgets/${id}`, { method: 'DELETE', sansBanniereErreur: true })
     return { ok: true }
   } catch (e) { return { ok: false, erreur: erreur(e, 'La suppression a échoué.') } }
+}
+
+export interface RepartitionCaisse {
+  microfinance_vert: number
+  microfinance_jaune: number
+  banque: number
+  caisse_physique: number
+}
+
+export async function getRepartitionCaisse(): Promise<RepartitionCaisse> {
+  return api<RepartitionCaisse>('/repartition-caisse')
+}
+
+export async function saveRepartitionCaisse(data: RepartitionCaisse): Promise<{ ok: boolean; data?: RepartitionCaisse; erreur?: string }> {
+  try {
+    const res = await api<RepartitionCaisse>('/repartition-caisse', { method: 'POST', sansBanniereErreur: true, body: data })
+    return { ok: true, data: res }
+  } catch (e) { return { ok: false, erreur: erreur(e, "L'enregistrement de la répartition a échoué.") } }
 }
 
 /** Montant formaté (utilisé par les messages). */
