@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { addOffrande, can, modifierOffrande } from '../collabApi'
+import { addOffrande, can, modifierOffrande, supprimerOffrandeC } from '../collabApi'
 import { telechargerCsv } from '../../lib/export'
 import { CATEGORIES_OFFRANDES, OFFRANDE_AUTRE, OFFRANDE_SUPPLEMENTAIRE, fcfa } from '../../lib/config'
 import { dateCourte, dernierDimanche, imprimerRecu, MOIS, num } from '../util'
@@ -8,8 +8,8 @@ import { AccesRefuse, BoutonAutorise } from '../Acces'
 
 import { moisCourant, moisPrecedent, nomMois as libelleMois } from '../registresApi'
 import type { OffrandeC } from '../types'
-import { saisir } from '../../lib/dialogue'
-import { Pencil, Printer } from 'lucide-react'
+import { confirmer, saisir } from '../../lib/dialogue'
+import { Pencil, Printer, Trash2 } from 'lucide-react'
 
 interface Props { offrandes: OffrandeC[]; recharger: () => Promise<void> }
 const PAGE = 20
@@ -25,6 +25,7 @@ export default function OffrandesC({ offrandes, recharger }: Props) {
   const [montant, setMontant] = useState(0)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
+  const [envoi, setEnvoi] = useState(false)
   const [page, setPage] = useState(1)
   const champ = useRef<HTMLInputElement>(null)
   const voit = can('offrandes')
@@ -43,14 +44,28 @@ export default function OffrandesC({ offrandes, recharger }: Props) {
   const nomMois = MOIS[Number(m) - 1]
 
   const enregistrer = async () => {
+    if (envoi) return
     if (!date) return setErr('Choisissez la date de collecte.')
     if (estAutre && !autreCategorie.trim()) return setErr('Veuillez préciser la catégorie d’offrande.')
     if (estSupplementaire && !precision.trim()) return setErr("Veuillez préciser la nature de l'offrande supplémentaire.")
     if (montant <= 0) return setErr('Saisissez un montant supérieur à 0.')
     const catFinale = estAutre ? autreCategorie.trim() : categorie
     const seanceFinale = precision.trim() || undefined
-    try { await addOffrande({ date, categorie: catFinale, seance: seanceFinale, montant }) } catch (e) { return setErr(e instanceof Error ? e.message : "L'enregistrement a échoué.") }
+    const existant = offrandes.find((o) => o.date === date && (o.categorie || o.seance) === catFinale)
+    if (existant) {
+      const veutModifier = await confirmer(
+        `Une offrande « ${catFinale} » de ${fcfa(existant.montant)} (saisie à ${existant.heure}) existe déjà pour le ${dateCourte(date)}.\n\nVoulez-vous modifier cet enregistrement ?`,
+        { titre: 'Enregistrement déjà existant', confirmer: 'Modifier l’existant' },
+      )
+      if (veutModifier) {
+        await modifier(existant)
+        return
+      }
+    }
+    setEnvoi(true)
+    try { await addOffrande({ date, categorie: catFinale, seance: seanceFinale, montant }) } catch (e) { setEnvoi(false); return setErr(e instanceof Error ? e.message : "L'enregistrement a échoué.") }
     await recharger()
+    setEnvoi(false)
     setMois(date.slice(0, 7)); setPage(1); setConservee(true); setErr('')
     setMsg(`Offrande de ${fcfa(montant)} enregistrée avec succès.`)
     setMontant(0)
@@ -66,6 +81,13 @@ export default function OffrandesC({ offrandes, recharger }: Props) {
     try { await modifierOffrande(o.id, n) } catch (e) { return setErr(e instanceof Error ? e.message : 'La modification a échoué.') }
     await recharger()
     setErr(''); setMsg(`Montant modifié : ${fcfa(o.montant)} → ${fcfa(n)}.`)
+  }
+  const supprimer = async (o: OffrandeC) => {
+    const lib = o.categorie || o.seance
+    if (!(await confirmer(`Êtes-vous sûr de vouloir supprimer l'offrande « ${lib} » de ${fcfa(o.montant)} ?`, { titre: "Supprimer l'offrande", confirmer: 'Supprimer', danger: true }))) return
+    try { await supprimerOffrandeC(o.id) } catch (e) { return setErr(e instanceof Error ? e.message : 'La suppression a échoué.') }
+    await recharger()
+    setErr(''); setMsg('Offrande supprimée.')
   }
   const recu = (o: OffrandeC) => {
     const cat = o.categorie || o.seance
@@ -105,7 +127,7 @@ export default function OffrandesC({ offrandes, recharger }: Props) {
             <label className="cb-champ">Montant de l'offrande (FCFA)<span className="cb-montant"><input ref={champ} inputMode="numeric" placeholder="Ex : 50000" value={montant ? num(montant) : ''} onChange={(e) => setMontant(Number(e.target.value.replace(/\D/g, '')))} /><i>FCFA</i></span></label>
             <div className="cb-chips">Raccourcis :{RACCOURCIS.map((r) => <button key={r} onClick={() => setMontant(r)}>{num(r)}</button>)}</div>
             <p className="cb-info">La date de collecte est conservée automatiquement pour les saisies consécutives afin d'accélérer l'encaissement.</p>
-            <div className="cb-row"><button className="cb-lien" onClick={() => { setMontant(0); setPrecision(''); setAutreCategorie(''); setErr(''); setMsg('') }}>Annuler</button><button className="cb-btn" onClick={() => void enregistrer()}>Enregistrer l'offrande</button></div>
+            <div className="cb-row"><button className="cb-lien" disabled={envoi} onClick={() => { setMontant(0); setPrecision(''); setAutreCategorie(''); setErr(''); setMsg('') }}>Annuler</button><button className="cb-btn" disabled={envoi} onClick={() => void enregistrer()}>{envoi ? 'Enregistrement…' : "Enregistrer l'offrande"}</button></div>
           </div>
         ) : <AccesRefuse quoi="à l'enregistrement des offrandes" compact />}
         {voit ? <div>
@@ -118,7 +140,7 @@ export default function OffrandesC({ offrandes, recharger }: Props) {
                 const cat = o.categorie || o.seance
                 return (
                   <tr key={o.id}><td><b>{dateCourte(o.date)}</b><small>à {o.heure}</small></td><td><span className="cb-tag">{cat}</span>{o.seance && o.seance !== cat && <small>{o.seance}</small>}</td><td>{o.mode ?? 'Espèces'}</td><td><code>{o.reference || '—'}</code></td><td className="r"><b className="bleu">{num(o.montant)}</b> FCFA</td>
-                    <td><button className="cb-ic" aria-label="Imprimer le reçu" title="Imprimer le reçu" onClick={() => recu(o)}><Printer size={16} aria-hidden="true" /></button><BoutonAutorise autorise={can('offrandes', 'modifier')} className="cb-ic" label="Modifier le montant" onClick={() => void modifier(o)}><Pencil size={16} aria-hidden="true" /></BoutonAutorise></td></tr>
+                    <td><button className="cb-ic" aria-label="Imprimer le reçu" title="Imprimer le reçu" onClick={() => recu(o)}><Printer size={16} aria-hidden="true" /></button><BoutonAutorise autorise={can('offrandes', 'modifier')} className="cb-ic" label="Modifier le montant" onClick={() => void modifier(o)}><Pencil size={16} aria-hidden="true" /></BoutonAutorise>{can('offrandes', 'supprimer') && <button className="cb-ic" aria-label="Supprimer" title="Supprimer" onClick={() => void supprimer(o)}><Trash2 size={16} aria-hidden="true" /></button>}</td></tr>
                 )
               })}
                 {!vue.length && <tr><td colSpan={6} className="cb-vide">Aucune offrande pour ce mois.</td></tr>}</tbody></table></div>

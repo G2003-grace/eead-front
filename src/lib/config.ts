@@ -1,10 +1,10 @@
 import type { Action, Module } from './types'
 
-export const MODULES: Module[] = ['dimes', 'offrandes', 'dons', 'fideles', 'rapports', 'depenses', 'membres']
+export const MODULES: Module[] = ['dimes', 'offrandes', 'dons', 'fideles', 'rapports', 'depenses', 'budgets', 'membres']
 /** Actions réservées au pasteur par l'API (non délégables) */
 // Base des membres : un collaborateur peut seulement ajouter ; la consultation reste au pasteur
-export const RESERVE_PASTEUR: Partial<Record<Module, Action[]>> = { depenses: ['annuler'], membres: ['voir', 'modifier', 'annuler'] }
-export const ACTIONS: Action[] = ['voir', 'ajouter', 'modifier', 'annuler']
+export const RESERVE_PASTEUR: Partial<Record<Module, Action[]>> = { membres: ['voir', 'modifier', 'supprimer'] }
+export const ACTIONS: Action[] = ['voir', 'ajouter', 'modifier', 'supprimer']
 export const fcfa = (n: number): string => new Intl.NumberFormat('fr-FR').format(n) + ' FCFA'
 /** Tendance signée : « +12,4 % » ou « -3,0 % ». */
 export const tendance = (n: number): string => `${n > 0 ? '+' : ''}${n.toFixed(1).replace('.', ',')} %`

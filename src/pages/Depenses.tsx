@@ -25,12 +25,14 @@ interface Props {
   peutAjouter: boolean
   /** Modifier (pasteur, ou collaborateur avec la permission « modifier », motif obligatoire) */
   peutModifier: boolean
-  /** Supprimer : réservé au pasteur (règle de l'API) */
+  /** Supprimer (pasteur, ou collaborateur avec la permission « supprimer ») */
+  peutSupprimer?: boolean
+  /** Est pasteur */
   estPasteur: boolean
 }
 
 /** Liste et saisie des dépenses (sorties d'argent) d'un mois. Utilisée par le pasteur et par les collaborateurs autorisés. */
-export function VueDepenses({ peutAjouter, peutModifier, estPasteur }: Props) {
+export function VueDepenses({ peutAjouter, peutModifier, peutSupprimer, estPasteur }: Props) {
   const [mois, setMois] = useState(moisCourant)
   const [liste, setListe] = useState<Depense[] | null>(null)
   const [prec, setPrec] = useState(0)
@@ -157,7 +159,7 @@ export function VueDepenses({ peutAjouter, peutModifier, estPasteur }: Props) {
                   <td className="acts">
                     {d.justificatif && <button className="icone" aria-label="Voir le justificatif" title="Voir le justificatif" onClick={() => void voirJustificatif(d.id)}><Paperclip size={16} aria-hidden="true" /></button>}
                     {peutModifier && <button className="icone" aria-label="Modifier" title="Modifier" onClick={() => { setMsg(''); setForm({ depense: d }) }}><Pencil size={16} aria-hidden="true" /></button>}
-                    {estPasteur && <button className="icone" aria-label="Supprimer" title="Supprimer" onClick={() => void supprimer(d)}><Trash2 size={16} aria-hidden="true" /></button>}
+                    {(peutSupprimer ?? estPasteur) && <button className="icone" aria-label="Supprimer" title="Supprimer" onClick={() => void supprimer(d)}><Trash2 size={16} aria-hidden="true" /></button>}
                   </td>
                 </tr>
               ))}
@@ -176,5 +178,5 @@ export function VueDepenses({ peutAjouter, peutModifier, estPasteur }: Props) {
 /** Page « Dépenses » de l'espace pasteur. */
 export default function Depenses() {
   const { isPasteur, can } = useAuth()
-  return <VueDepenses peutAjouter={isPasteur || can('depenses', 'ajouter')} peutModifier={isPasteur || can('depenses', 'modifier')} estPasteur={isPasteur} />
+  return <VueDepenses peutAjouter={isPasteur || can('depenses', 'ajouter')} peutModifier={isPasteur || can('depenses', 'modifier')} peutSupprimer={isPasteur || can('depenses', 'supprimer')} estPasteur={isPasteur} />
 }

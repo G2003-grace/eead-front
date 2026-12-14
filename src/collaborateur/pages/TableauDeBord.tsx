@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react'
-import { can } from '../collabApi'
+import { useEffect, useMemo, useState } from 'react'
+import { can, collab } from '../collabApi'
 import { AccesRefuse, BoutonAutorise } from '../Acces'
 import { fcfa } from '../../lib/config'
+import { getDepenses } from '../../lib/api'
+import type { Depense } from '../../lib/types'
 import { dateCourte, imprimerRecu, initiales, MOIS, num } from '../util'
 import { avecHistorique, moisCourant, moisPrecedents, nomMois, OBJECTIF_TOTAL, totalMois, totalOffrandesMois } from '../registresApi'
 import type { Dime, FideleC, OffrandeC } from '../types'
@@ -14,13 +16,21 @@ interface Op { cle: string; date: string; heure: string; type: 'Dîme' | 'Offran
 const sens = (n: number): string => `${n >= 0 ? '+' : ''}${n.toFixed(1)}%`
 
 export default function TableauDeBord({ fideles, dimes, offrandes, aller }: Props) {
+  const moi = collab()
   const [defaut] = useState(moisCourant)
   const [mois, setMois] = useState(defaut)
   const [annee, m] = mois.split('-')
+  const [depenses, setDepenses] = useState<Depense[]>([])
   const tous = useMemo(() => avecHistorique(fideles, dimes), [fideles, dimes])
   const voitDimes = can('dimes')
   const voitOffr = can('offrandes')
+  const voitDepenses = can('depenses')
   const fidele = (id: string): FideleC | undefined => fideles.find((f) => f.id === id)
+
+  useEffect(() => {
+    if (!voitDepenses) return
+    void getDepenses(mois).then(setDepenses).catch(() => setDepenses([]))
+  }, [mois, voitDepenses])
 
   const six = moisPrecedents(mois, 6)
   const serieDimes = six.map((k) => totalMois(tous, k))
@@ -30,15 +40,20 @@ export default function TableauDeBord({ fideles, dimes, offrandes, aller }: Prop
   const totalOffr = serieOffr[5]
   const precDimes = serieDimes[4]
   const precOffr = serieOffr[4]
+  const totalDepenses = depenses.reduce((s, d) => s + d.montant, 0)
+  const entreesMois = (voitDimes ? totalDimes : 0) + (voitOffr ? totalOffr : 0)
+  const soldeMois = entreesMois - (voitDepenses ? totalDepenses : 0)
   const offrMois = offrandes.filter((o) => o.date.startsWith(mois))
   const pic = [...offrMois].sort((a, b) => b.montant - a.montant)[0]
   const recouvrement = Math.min(100, ((totalDimes + totalOffr) / OBJECTIF_TOTAL) * 100)
-  const nbOperations = dimesMois.length + offrMois.length
+  const mesDimesMois = dimesMois.filter((d) => d.auteur === moi.id)
+  const mesOffrMois = offrMois.filter((o) => o.auteur === moi.id)
+  const nbOperations = mesDimesMois.length + mesOffrMois.length
 
   const ops: Op[] = [
-    ...dimesMois.map((d): Op => { const f = fidele(d.fideleId); return { cle: `d${d.id}`, date: d.date, heure: d.heure, type: 'Dîme', titre: f ? `${f.nom} ${f.prenom}` : 'Fidèle', sous: f ? `Carnet N° ${f.carnet}` : '', mode: d.mode, montant: d.montant, ini: f ? initiales(f.nom, f.prenom) : '?',
+    ...mesDimesMois.map((d): Op => { const f = fidele(d.fideleId); return { cle: `d${d.id}`, date: d.date, heure: d.heure, type: 'Dîme', titre: f ? `${f.nom} ${f.prenom}` : 'Fidèle', sous: f ? `Carnet N° ${f.carnet}` : '', mode: d.mode, montant: d.montant, ini: f ? initiales(f.nom, f.prenom) : '?',
       imprimer: () => imprimerRecu({ numero: d.recu, titre: 'Reçu de dîme', montant: d.montant, date: d.date, lignes: [`Fidèle : ${f?.nom ?? ''} ${f?.prenom ?? ''}`, `Mode : ${d.mode}`] }) } }),
-    ...offrMois.map((o): Op => ({ cle: `o${o.id}`, date: o.date, heure: o.heure, type: 'Offrande', titre: o.seance, sous: 'Collecte générale', mode: '—', montant: o.montant, ini: 'OF',
+    ...mesOffrMois.map((o): Op => ({ cle: `o${o.id}`, date: o.date, heure: o.heure, type: 'Offrande', titre: o.seance, sous: 'Collecte générale', mode: '—', montant: o.montant, ini: 'OF',
       imprimer: () => imprimerRecu({ numero: o.recu, titre: "Reçu d'offrande", montant: o.montant, date: o.date, lignes: [`Séance : ${o.seance}`] }) })),
   ].sort((a, b) => (b.date + b.heure).localeCompare(a.date + a.heure)).slice(0, 6)
 
@@ -52,23 +67,36 @@ export default function TableauDeBord({ fideles, dimes, offrandes, aller }: Prop
         </div>
       </div>
 
-      <div className="cb-card cb-row">
-        <b>PÉRIODE DE CONSULTATION COMPTABLE</b>
-        <div className="cb-btns">
-          <select value={m} onChange={(e) => setMois(`${annee}-${e.target.value}`)} aria-label="Mois">{MOIS.map((n, i) => <option key={n} value={String(i + 1).padStart(2, '0')}>{n}</option>)}</select>
-          <select value={annee} onChange={(e) => setMois(`${e.target.value}-${m}`)} aria-label="Année">{[-2, -1, 0, 1].map((k) => String(Number(defaut.slice(0, 4)) + k)).map((a) => <option key={a}>{a}</option>)}</select>
-          <button className="cb-ic" aria-label="Réinitialiser la période" title="Réinitialiser la période" onClick={() => setMois(defaut)}><RotateCcw size={16} aria-hidden="true" /></button>
+      <div className="cb-top-grid">
+        <div className="cb-card cb-row" style={{ marginBottom: 0, alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+          <b>PÉRIODE DE CONSULTATION COMPTABLE</b>
+          <div className="cb-btns">
+            <select value={m} onChange={(e) => setMois(`${annee}-${e.target.value}`)} aria-label="Mois">{MOIS.map((n, i) => <option key={n} value={String(i + 1).padStart(2, '0')}>{n}</option>)}</select>
+            <select value={annee} onChange={(e) => setMois(`${e.target.value}-${m}`)} aria-label="Année">{[-2, -1, 0, 1].map((k) => String(Number(defaut.slice(0, 4)) + k)).map((a) => <option key={a}>{a}</option>)}</select>
+            <button className="cb-ic" aria-label="Réinitialiser la période" title="Réinitialiser la période" onClick={() => setMois(defaut)}><RotateCcw size={16} aria-hidden="true" /></button>
+          </div>
         </div>
+
+        {(voitDimes || voitOffr || voitDepenses) && (
+          <div className="card total-card bilan" style={{ marginBottom: 0 }}>
+            <small>BILAN DU MOIS — {nomMois(mois).toUpperCase()} {annee}</small>
+            <div className="bilan-ligne"><span>Entrées</span><span>{fcfa(entreesMois)}</span></div>
+            <div className="bilan-ligne"><span>Dépenses</span><span>{voitDepenses ? fcfa(totalDepenses) : '🔒'}</span></div>
+            <div className="bilan-ligne solde"><span>Solde</span><b className={soldeMois < 0 ? 'negatif' : ''}>{soldeMois < 0 ? '−' : ''}{fcfa(Math.abs(soldeMois))}</b></div>
+          </div>
+        )}
       </div>
 
-      {!voitDimes && !voitOffr ? <AccesRefuse quoi="aux montants des dîmes et des offrandes" /> : <>
+      {!voitDimes && !voitOffr && !voitDepenses ? <AccesRefuse quoi="aux montants des dîmes, offrandes et dépenses" /> : <>
+
       <div className="cb-stats">
         {voitDimes ? <><div className="cb-card"><small>TOTAL DES DÎMES DU MOIS</small><b>{num(totalDimes)} <small>FCFA</small></b><small className="bleu">{precDimes ? `${sens(((totalDimes - precDimes) / precDimes) * 100)} vs mois précédent` : '—'}</small></div>
         <div className="cb-card"><small>DÎMES SAISIES</small><b>{dimesMois.length} <small>dîmes</small></b><small>{new Set(dimesMois.map((d) => d.fideleId)).size} fidèles contributeurs</small></div></>
           : <div className="cb-card cb-stat-verrou"><small>DÎMES</small><b>🔒</b><small>Accès non accordé</small></div>}
-        {voitOffr ? <><div className="cb-card"><small>TOTAL DES OFFRANDES DU MOIS</small><b>{num(totalOffr)} <small>FCFA</small></b><small>{totalOffr >= precOffr ? 'Conforme aux prévisions' : 'En dessous du mois précédent'}</small></div>
-        <div className="cb-card"><small>SÉANCES D'OFFRANDES</small><b>{offrMois.length} <small>séances</small></b><small>Cultes &amp; veillées compris</small></div></>
+        {voitOffr ? <div className="cb-card"><small>TOTAL DES OFFRANDES DU MOIS</small><b>{num(totalOffr)} <small>FCFA</small></b><small>{totalOffr >= precOffr ? 'Conforme aux prévisions' : 'En dessous du mois précédent'}</small></div>
           : <div className="cb-card cb-stat-verrou"><small>OFFRANDES</small><b>🔒</b><small>Accès non accordé</small></div>}
+        {voitDepenses ? <div className="cb-card"><small>DÉPENSES DU MOIS</small><b>{num(totalDepenses)} <small>FCFA</small></b><small>{depenses.length} dépense{depenses.length > 1 ? 's' : ''} ce mois</small></div>
+          : <div className="cb-card cb-stat-verrou"><small>DÉPENSES</small><b>🔒</b><small>Accès non accordé</small></div>}
       </div>
 
       <div className="cb-card">

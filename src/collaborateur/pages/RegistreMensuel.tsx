@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { exporterDimesExcelParDepartement } from '../../lib/export'
-import { notifier } from '../../lib/dialogue'
+import { confirmer, notifier } from '../../lib/dialogue'
 import Pager from '../../components/Pager'
-import { addDime, can, modifierDime, modifierFideleChampC } from '../collabApi'
+import { addDime, can, modifierDime, modifierFideleChampC, supprimerDimeC } from '../collabApi'
 import { avecHistorique, DEPOT, dimanchesDuMois, MOIS_COURTS, moisClos, moisCourant, nomMois, VISA } from '../registresApi'
 import { num } from '../util'
 import type { Dime, FideleC } from '../types'
@@ -142,6 +142,34 @@ export default function RegistreMensuel({ fideles, dimes, clotures, recharger, m
     if (!brut && courant.orig === 0) return
     const n = Number(brut.replace(/\s+/g, ''))
     if (n === courant.orig) return
+    if (courant.orig > 0 && n === 0) {
+      if (!can('dimes', 'supprimer')) {
+        notifier(false, "Vous n'avez pas la permission de supprimer une dîme.")
+        return
+      }
+      const existants = duMois.filter((d) => d.fideleId === courant.fideleId && d.date === courant.date)
+      const cible = existants[existants.length - 1]
+      if (!cible) {
+        notifier(false, 'Versement introuvable pour cette date.')
+        return
+      }
+      const ok = await confirmer(
+        `Êtes-vous sûr de vouloir supprimer ce versement de ${num(cible.montant)} FCFA ?`,
+        { titre: 'Supprimer le versement', confirmer: 'Supprimer', danger: true },
+      )
+      if (!ok) return
+      savingRef.current = true
+      try {
+        await supprimerDimeC(cible.id)
+        void recharger?.()
+        notifier(true, 'Versement supprimé.')
+      } catch (e) {
+        notifier(false, e instanceof Error ? e.message : 'La suppression a échoué.')
+      } finally {
+        savingRef.current = false
+      }
+      return
+    }
     if (!Number.isFinite(n) || n <= 0) {
       notifier(false, 'Saisissez un montant supérieur à 0.')
       return
@@ -151,7 +179,7 @@ export default function RegistreMensuel({ fideles, dimes, clotures, recharger, m
       savingRef.current = true
       try {
         await addDime({ fideleId: courant.fideleId, date: courant.date, montant: n, mode: 'Espèces', culte: 'Dimanche culte' })
-        await recharger?.()
+        void recharger?.()
         notifier(true, `Dîme de ${num(n)} FCFA enregistrée.`)
       } catch (e) {
         notifier(false, e instanceof Error ? e.message : "L'enregistrement a échoué.")

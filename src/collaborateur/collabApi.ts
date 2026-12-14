@@ -23,7 +23,8 @@ export function compteDepuis(u: BUser): CompteCollab {
 export function ouvrirSession(u: BUser): CompteCollab { session = compteDepuis(u); return session }
 /** Collaborateur actuellement connecté. */
 export const collab = (): CompteCollab => session
-export const can = (m: Module, a: Action = 'voir'): boolean => !!session.perms[m]?.[a]
+export const can = (m: Module, a: Action = 'voir'): boolean =>
+  !!session.perms[m]?.[a] || (a === 'supprimer' && !!(session.perms[m] as Record<string, boolean> | undefined)?.annuler)
 
 // ---- Conversions API → front ----
 const MODES: Mode[] = ['Espèces', 'Mobile Money', 'Virement bancaire']
@@ -88,6 +89,12 @@ export async function modifierFideleChampC(id: string, maj: { carnet?: string; n
 export async function modifierDime(id: string, montant: number, motif?: string): Promise<void> {
   await api(`/dimes/${id}`, { method: 'PUT', sansBanniereErreur: true, body: { montant, ...(motif?.trim() ? { note_correction: motif.trim() } : {}) } })
 }
+export async function supprimerDimeC(id: string): Promise<void> {
+  await api(`/dimes/${id}`, { method: 'DELETE' })
+}
+export async function supprimerFideleC(id: string): Promise<void> {
+  await api(`/fideles/${id}`, { method: 'DELETE' })
+}
 
 export async function getOffrandes(): Promise<OffrandeC[]> {
   return (await tout<BOffrande>('/offrandes')).filter((o) => !o.annulee).map(versOffrande)
@@ -101,6 +108,9 @@ export async function addOffrande(o: { date: string; categorie: string; seance?:
 }
 export async function modifierOffrande(id: string, montant: number): Promise<void> {
   await api(`/offrandes/${id}`, { method: 'PUT', sansBanniereErreur: true, body: { montant } })
+}
+export async function supprimerOffrandeC(id: string): Promise<void> {
+  await api(`/offrandes/${id}`, { method: 'DELETE' })
 }
 
 export async function getClotures(): Promise<string[]> {

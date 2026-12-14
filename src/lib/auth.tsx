@@ -29,7 +29,8 @@ export function AuthProvider({ children, profilInitial = null, onSignOut }: Prov
   const isPasteur = profil?.role === 'pasteur'
 
   const can = useCallback(
-    (module: Module, action: Action = 'voir') => isPasteur || !!perms[module]?.[action],
+    (module: Module, action: Action = 'voir') => isPasteur || !!perms[module]?.[action]
+      || (action === 'supprimer' && !!(perms[module] as Record<string, boolean> | undefined)?.annuler),
     [isPasteur, perms],
   )
 

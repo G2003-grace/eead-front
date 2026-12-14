@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
-import { can, importerFidelesC } from '../collabApi'
+import { can, importerFidelesC, supprimerFideleC } from '../collabApi'
 import { moisCourant } from '../registresApi'
 import { dateCourte, num } from '../util'
 import { aujourdhui, DEPARTEMENTS, departementDe, NON_CLASSE } from '../../lib/config'
 import { exporterFidelesExcelParDepartement } from '../../lib/export'
-import { notifier } from '../../lib/dialogue'
+import { confirmer, notifier } from '../../lib/dialogue'
 import Pager from '../../components/Pager'
 import FormFidele from './FormFidele'
 import ImportFidelesModal from '../../components/ImportFidelesModal'
@@ -14,7 +14,7 @@ import BoutonExporter from '../../components/BoutonExporter'
 import { AccesRefuse, BoutonAutorise } from '../Acces'
 
 import type { Dime, FideleC } from '../types'
-import { Download, Pencil, Upload } from 'lucide-react'
+import { Download, Pencil, Trash2, Upload } from 'lucide-react'
 
 interface Props { fideles: FideleC[]; dimes: Dime[]; recharger: () => Promise<void>; ouvrirFiche: (id: string) => void }
 const PAGE = 20
@@ -63,6 +63,17 @@ export default function ListeFideles({ fideles, dimes, recharger, ouvrirFiche }:
     const detailIgnores = ignores > 0 ? ` (${ignores} doublon${ignores > 1 ? 's' : ''} ignoré${ignores > 1 ? 's' : ''})` : ''
     setMsg(`${importes} fidèle${importes > 1 ? 's' : ''} importé${importes > 1 ? 's' : ''} avec succès${detailIgnores}.`)
     void recharger()
+  }
+
+  const supprimer = async (f: FideleC) => {
+    if (!(await confirmer(`Êtes-vous sûr de vouloir supprimer le fidèle ${f.nom} ${f.prenom} (carnet ${f.carnet}) ?`, { titre: 'Supprimer le fidèle', confirmer: 'Supprimer', danger: true }))) return
+    try {
+      await supprimerFideleC(f.id)
+      setMsg(`${f.nom} ${f.prenom} a été supprimé(e).`)
+      await recharger()
+    } catch (e) {
+      notifier(false, e instanceof Error ? e.message : 'La suppression a échoué.')
+    }
   }
 
   const exporterExcel = async () => {
@@ -147,7 +158,7 @@ export default function ListeFideles({ fideles, dimes, recharger, ouvrirFiche }:
               <tr key={f.id}><td><code>{f.carnet}</code></td><td><b>{f.nom}</b></td><td>{f.prenom}</td>
                 {voitDimes && <td>{d ? <>{dateCourte(d.date)}<small className="bleu">{num(d.montant)} FCFA</small></> : '—'}</td>}
                 <td>{f.statut && <span className={f.statut === 'Membre' ? 'cb-tag' : 'cb-tag rouge'}>● {f.statut}</span>}</td>
-                <td className="r"><button className="cb-lien" onClick={() => ouvrirFiche(f.id)}>{voitDimes ? 'Historique' : 'Fiche'}</button><button className="cb-ic" aria-label="Modifier" title="Modification à venir" disabled><Pencil size={16} aria-hidden="true" /></button></td></tr>) })}
+                <td className="r"><button className="cb-lien" onClick={() => ouvrirFiche(f.id)}>{voitDimes ? 'Historique' : 'Fiche'}</button><button className="cb-ic" aria-label="Modifier" title="Modification à venir" disabled><Pencil size={16} aria-hidden="true" /></button>{can('fideles', 'supprimer') && <button className="cb-ic" aria-label="Supprimer" title="Supprimer" onClick={() => void supprimer(f)}><Trash2 size={16} aria-hidden="true" /></button>}</td></tr>) })}
             {!vue.length && <tr><td colSpan={voitDimes ? 6 : 5} className="cb-vide">Aucun fidèle ne correspond à ces critères.</td></tr>}
           </tbody></table></div>
         <Pager page={page} pages={pages} onPage={setPage} texte={`Affichage de ${lignes.length ? (page - 1) * PAGE + 1 : 0} à ${Math.min(page * PAGE, lignes.length)} sur ${lignes.length} fidèles`} />

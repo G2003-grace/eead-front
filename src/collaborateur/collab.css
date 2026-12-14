@@ -117,3 +117,14 @@
   .cb-duo{grid-template-columns:1fr}
 }
 @media print{.cb-side,.cb-top,.cb-btns,.cb-icones{display:none}.cb{display:block}}
+
+/* Correctifs de responsivité et prévention du débordement horizontal sur le tableau de bord */
+.cb-main, .cb-page { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.cb-head .cb-btns { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }
+.cb-periode { flex-wrap: wrap; gap: 10px; max-width: 100%; box-sizing: border-box; }
+.cb-periode > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 100%; }
+.total-card.bilan { max-width: 100%; box-sizing: border-box; }
+.total-card.bilan .bilan-lignes { min-width: 0; }
+.total-card.bilan .bilan-lignes > div { gap: 12px; flex-wrap: wrap; }
+.cb-top-grid { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(320px, 1.4fr); gap: 16px; align-items: stretch; margin-bottom: 16px; max-width: 100%; }
+@media (max-width: 900px) { .cb-top-grid { grid-template-columns: 1fr; } }

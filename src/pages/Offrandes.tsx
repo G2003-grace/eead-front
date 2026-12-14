@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../lib/auth'
-import { annulerOffrande, getOffrandes } from '../lib/api'
+import { getOffrandes, supprimerOffrande } from '../lib/api'
 import { CATEGORIES_OFFRANDES, OFFRANDE_AUTRE, fcfa, tendance, aujourdhui } from '../lib/config'
 import Pager from '../components/Pager'
 import OffradeForm from '../components/OffradeForm'
 import BoutonExporter from '../components/BoutonExporter'
 import Chargement from '../components/Chargement'
 import type { Offrande, OffrandesData } from '../lib/types'
-import { notifier, saisir } from '../lib/dialogue'
+import { confirmer, notifier } from '../lib/dialogue'
 import { telechargerExcel, telechargerPdfTableau } from '../lib/export'
-import { Ban, Pencil } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
 
 const PAGE = 20
 const CULTES_REGULIERS = new Set(['Offrandes Dimanche', 'Offrandes mardi', 'Offrandes du jeudi', 'Culte Principal'])
@@ -138,14 +138,12 @@ export default function Offrandes() {
     }
   }
 
-  // Pas de suppression : une offrande est annulée avec un motif, conservé dans le journal (§3.3)
-  const annuler = async (id: string) => {
-    const motif = (await saisir("L'offrande sera annulée (elle reste visible, barrée). Indiquez le motif, il est gardé dans le journal.", { titre: "Annuler l'offrande", libelle: 'Motif (obligatoire)', requis: true, confirmer: "Annuler l'offrande", danger: true }))?.trim()
-    if (!motif) return
-    const r = await annulerOffrande(id, motif)
-    if (!r.ok) { setMsg(r.erreur ?? "L'annulation a échoué."); return }
-    setD(await getOffrandes()) // l'annulation est enregistrée dans les données, plus seulement à l'écran
-    setMsg('Offrande annulée. Le motif est conservé.')
+  const supprimer = async (o: Offrande) => {
+    if (!(await confirmer(`Êtes-vous sûr de vouloir supprimer l'offrande « ${o.categorie} » de ${fcfa(o.montant)} ?`, { titre: "Supprimer l'offrande", confirmer: 'Supprimer', danger: true }))) return
+    const r = await supprimerOffrande(o.id)
+    if (!r.ok) { setMsg(r.erreur ?? 'La suppression a échoué.'); return }
+    setD(await getOffrandes())
+    setMsg('Offrande supprimée.')
   }
 
   const handleSaved = () => {
@@ -209,8 +207,8 @@ export default function Offrandes() {
                     {can('offrandes', 'modifier') && !o.annulee && (
                       <button className="icone" aria-label="Modifier" title="Modifier" onClick={() => { setMsg(''); setOffradeEdit(o) }}><Pencil size={16} aria-hidden="true" /></button>
                     )}
-                    {can('offrandes', 'annuler') && !o.annulee && (
-                      <button className="icone" aria-label="Annuler avec motif" title="Annuler avec motif" onClick={() => void annuler(o.id)}><Ban size={16} aria-hidden="true" /></button>
+                    {can('offrandes', 'supprimer') && (
+                      <button className="icone" aria-label="Supprimer" title="Supprimer" onClick={() => void supprimer(o)}><Trash2 size={16} aria-hidden="true" /></button>
                     )}
                   </td>
                 </tr>

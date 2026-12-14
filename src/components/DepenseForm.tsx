@@ -4,8 +4,46 @@ import { Paperclip } from 'lucide-react'
 import { ajouterDepense, getCategoriesDepenses, modifierDepense } from '../lib/api'
 import type { Depense, NouvelleDepense } from '../lib/types'
 
-// Simples suggestions : la catégorie reste libre, comme prévu par l'API (les catégories déjà utilisées sont aussi proposées)
-const SUGGESTIONS = ['Loyer et charges', 'Entretien et réparations', 'Fournitures et matériel', 'Œuvres sociales', 'Évangélisation et missions', 'Indemnités et prestations', 'Construction et projets', 'Autres']
+const SUGGESTIONS = [
+  'SOUTIEN PASTEUR',
+  'CARBURANT',
+  'LOYER',
+  'FOSPA',
+  'CNSS',
+  'SOINS MEDICAUX',
+  'TELEPHONES',
+  'DEPLACEMENTS',
+  'ELECTRICITE ET EAUX',
+  'ENTRETIEN MOYEN ROULANT',
+  'BUREAUTIQUE',
+  'SOUTIEN AUX FIDELES EPLORES',
+  'ASSISTANCE SOCIALES',
+  'SEMINAIRES ET CONFERENCES',
+  'ENTRETIEN DU TEMPLE',
+  'SOUTIEN ELEVES PASTEURS',
+  'RECEPTION DIVERSES',
+  'SAINTE SCENE',
+  'EMPHASE SPIRITUELLE',
+  'Subvention aux Pasteurs',
+  'ECOLE DE DIMANCHE',
+  'DONS AUX PREDICATEURS',
+  'CONSTRUCTION DU TEMPLE',
+  'EPARGNE',
+  '15% ECOLE DE DIMANCHE',
+  '20% DIMES ET OFFRANDE',
+  'EVANGELISATION',
+  'DNAM',
+  'MATERIELS ET MOBILIERS DU TEMPLE',
+  'MARIAGES',
+  'SOUTIEN AUX ANNEXES',
+  'RECONNAISSANCE PASTORALE',
+  'CHORALES',
+  'ACHAT PARCELLE',
+  'GROUPE ELECTROGENE',
+  'FOND DE CAISSE',
+  'GARDIENNAGE',
+  'AUTRES DEPENSES',
+]
 const FORMATS = '.jpg,.jpeg,.png,.webp,.pdf'
 const aujourdhui = (): string => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
@@ -89,8 +127,10 @@ export default function DepenseForm({ depense, motifRequis = false, onClose, onS
         </div>
         <div className="duo form">
           <label className="champ">Catégorie
-            <input type="text" list="categories-depenses" value={v.categorie} maxLength={100} placeholder="Choisir ou saisir" onChange={(e) => maj('categorie', e.target.value)} />
-            <datalist id="categories-depenses">{cats.map((c) => <option key={c} value={c} />)}</datalist>
+            <select value={v.categorie} onChange={(e) => maj('categorie', e.target.value)}>
+              <option value="">Choisir une catégorie</option>
+              {cats.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
           </label>
           <label className="champ">Bénéficiaire (facultatif)
             <input type="text" value={v.beneficiaire} maxLength={150} placeholder="Ex : SBEE, quincaillerie…" onChange={(e) => maj('beneficiaire', e.target.value)} />

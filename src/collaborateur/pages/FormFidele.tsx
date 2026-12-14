@@ -11,6 +11,7 @@ export default function FormFidele({ fideles, onClose, onSaved }: Props) {
   // Numéro de carnet libre : saisi tel qu'il est écrit sur le carnet
   const [v, setV] = useState<NouveauFideleC>({ nom: '', prenom: '', carnet: '', telephone: '', departement: '' })
   const [err, setErr] = useState<Erreurs>({})
+  const [envoi, setEnvoi] = useState(false)
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', esc)
@@ -29,8 +30,11 @@ export default function FormFidele({ fideles, onClose, onSaved }: Props) {
     if (v.telephone.replace(/\D/g, '').replace(/^229/, '').length < 8) x.telephone = 'Numéro invalide (8 chiffres minimum).'
     if (!v.departement) x.departement = 'Choisissez un département.'
     if (Object.keys(x).length) return setErr(x)
+    if (envoi) return
+    setEnvoi(true)
     const tel = v.telephone.trim()
     const r = await addFideleC({ ...v, nom: v.nom.trim().toUpperCase(), prenom: v.prenom.trim(), carnet: c, telephone: tel.startsWith('+') ? tel : `+229 ${tel}` })
+    setEnvoi(false)
     if (r.ok) onSaved(`${v.nom.trim().toUpperCase()} ${v.prenom.trim()}`)
     else setErr({ general: r.erreur })
   }
@@ -47,7 +51,7 @@ export default function FormFidele({ fideles, onClose, onSaved }: Props) {
           <select value={v.departement} onChange={(e) => maj('departement', e.target.value)} aria-invalid={!!err.departement}><option value="">Choisir…</option>{DEPARTEMENTS.map((d) => <option key={d}>{d}</option>)}</select>
           {err.departement && <small className="cb-err" role="alert">{err.departement}</small>}</label>
         {err.general && <p className="cb-err" role="alert">{err.general}</p>}
-        <div className="cb-row"><button type="button" className="cb-btn clair" onClick={onClose}>Annuler</button><button type="submit" className="cb-btn">Enregistrer</button></div>
+        <div className="cb-row"><button type="button" className="cb-btn clair" onClick={onClose} disabled={envoi}>Annuler</button><button type="submit" className="cb-btn" disabled={envoi}>{envoi ? 'Enregistrement…' : 'Enregistrer'}</button></div>
       </form>
     </div>
   )

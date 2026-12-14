@@ -13,6 +13,7 @@ import Dimes from './pages/Dimes'
 import Parametres from './pages/Parametres'
 import Offrandes from './pages/Offrandes'
 import Depenses from './pages/Depenses'
+import Budget from './pages/Budget'
 import Rapports from './pages/Rapports'
 import Journal from './pages/Journal'
 import EnteteImpression from './components/EnteteImpression'
@@ -32,6 +33,7 @@ const NAV: NavItem[] = [
   { id: 'dimes', path: '/admin/dimes', label: 'Dîmes', icone: HandCoins, modules: ['dimes'] },
   { id: 'offrandes', path: '/admin/offrandes', label: 'Offrandes et dons', icone: Gift, modules: ['offrandes', 'dons'] },
   { id: 'depenses', path: '/admin/depenses', label: 'Dépenses', icone: Wallet, modules: ['depenses'] },
+  { id: 'budget', path: '/admin/budget', label: 'Budget', icone: Wallet, modules: ['budgets'] },
   { id: 'fideles', path: '/admin/fideles', label: 'Fidèles', icone: Users, modules: ['fideles'] },
   // Base des membres : réservée au pasteur (séparée des fidèles)
   { id: 'membres', path: '/admin/membres', label: 'Membres', icone: Contact, adminOnly: true },
@@ -138,6 +140,7 @@ export default function App() {
           <Route path="dimes" element={<GardeAdmin item={navParId('dimes')}><Dimes /></GardeAdmin>} />
           <Route path="offrandes" element={<GardeAdmin item={navParId('offrandes')}><Offrandes /></GardeAdmin>} />
           <Route path="depenses" element={<GardeAdmin item={navParId('depenses')}><Depenses /></GardeAdmin>} />
+          <Route path="budget" element={<GardeAdmin item={navParId('budget')}><Budget /></GardeAdmin>} />
           <Route path="fideles" element={<GardeAdmin item={navParId('fideles')}><Fideles /></GardeAdmin>} />
           <Route path="membres" element={<GardeAdmin item={navParId('membres')}><Membres /></GardeAdmin>} />
           <Route path="collaborateurs" element={<GardeAdmin item={navParId('collaborateurs')}><Collaborateurs /></GardeAdmin>} />

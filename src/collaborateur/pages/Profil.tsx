@@ -1,5 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { ChangeEvent } from 'react'
 import { collab, getMesActions } from '../collabApi'
+import { envoyerFichier } from '../../lib/http'
+import { notifier } from '../../lib/dialogue'
 import { telechargerCsv } from '../../lib/export'
 import Pager from '../../components/Pager'
 import { dateCourte, initiales, MOIS, num } from '../util'
@@ -17,7 +20,7 @@ const MODULES: { id: Module; label: string }[] = [
   { id: 'membres', label: 'Membres' },
 ]
 const ACTIONS: { id: Action; label: string }[] = [
-  { id: 'voir', label: 'Voir' }, { id: 'ajouter', label: 'Ajouter' }, { id: 'modifier', label: 'Modifier' }, { id: 'annuler', label: 'Annuler' },
+  { id: 'voir', label: 'Voir' }, { id: 'ajouter', label: 'Ajouter' }, { id: 'modifier', label: 'Modifier' }, { id: 'supprimer', label: 'Supprimer' },
 ]
 const TYPES: TypeActionC[] = ['Connexion', 'Ajout', 'Modification', 'Annulation', 'Clôture', 'Autre']
 const MODS: ModuleActionC[] = ['Session', 'Dîmes', 'Offrandes', 'Fidèles', 'Membres', 'Comptes']
@@ -34,7 +37,27 @@ export default function Profil() {
   const [au, setAu] = useState('')
   const [page, setPage] = useState(1)
   const [mdpOk, setMdpOk] = useState(false)
+  const [photoUrl, setPhotoUrl] = useState<string | null>(() => (moi as { photo?: string | null }).photo ?? null)
+  const [envoiPhoto, setEnvoiPhoto] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
   useEffect(() => { void getMesActions().then(setActions) }, [])
+
+  const changerPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]
+    if (!f) return
+    setEnvoiPhoto(true)
+    try {
+      const res = await envoyerFichier<{ photo: string }>('/auth/photo', 'photo', f)
+      setPhotoUrl(res.photo)
+      window.dispatchEvent(new CustomEvent('eead-photo-maj', { detail: res.photo }))
+      notifier(true, 'Photo de profil mise à jour.')
+    } catch (err) {
+      notifier(false, err instanceof Error ? err.message : "Impossible d'envoyer la photo.")
+    } finally {
+      setEnvoiPhoto(false)
+      e.target.value = ''
+    }
+  }
 
   const liste = useMemo(() => actions.filter((a) =>
     (!type || a.type === type) && (!module || a.module === module) &&
@@ -63,12 +86,22 @@ export default function Profil() {
 
       <div className="cb-card cb-profil">
         <div className="cb-profil-top">
-          <span className="cb-ini grand">{initiales(moi.prenom, moi.nom)}</span>
+          {photoUrl ? (
+            <img src={photoUrl} alt={`${moi.prenom} ${moi.nom}`} className="cb-ini grand" style={{ objectFit: 'cover', padding: 0 }} />
+          ) : (
+            <span className="cb-ini grand">{initiales(moi.prenom, moi.nom)}</span>
+          )}
           <div className="cb-profil-identite">
             <h2>{moi.prenom} {moi.nom}</h2>
             <div className="cb-profil-badges">
               <span className="cb-tag">{moi.role}</span>
               <span className={moi.actif ? 'cb-tag vert' : 'cb-tag rouge'}>● {moi.actif ? 'Compte actif' : 'Compte désactivé'}</span>
+            </div>
+            <div style={{ marginTop: 8 }}>
+              <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => void changerPhoto(e)} />
+              <button type="button" className="cb-btn clair" style={{ padding: '4px 10px', fontSize: 12 }} disabled={envoiPhoto} onClick={() => fileRef.current?.click()}>
+                {envoiPhoto ? 'Envoi…' : photoUrl ? 'Modifier la photo' : 'Ajouter une photo'}
+              </button>
             </div>
           </div>
         </div>

@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Download, Pencil, Upload } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { aujourdhui, classeDepartement, DEPARTEMENTS, departementDe, fcfa, NON_CLASSE } from '../lib/config'
-import { getFideles, importerFideles, updateFidele } from '../lib/api'
+import { getFideles, importerFideles, supprimerFidele, updateFidele } from '../lib/api'
 import { exporterFidelesExcelParDepartement } from '../lib/export'
-import { notifier } from '../lib/dialogue'
+import { confirmer, notifier } from '../lib/dialogue'
 import FideleForm from '../components/FideleForm'
 import ImportFidelesModal from '../components/ImportFidelesModal'
 import { telechargerModeleImportFideles } from '../lib/importFideles'
@@ -96,6 +96,15 @@ export default function Fideles() {
     setSel(r.fidele)
     setEditBapteme(false)
     notifier(true, 'Date de baptême mise à jour.')
+  }
+
+  const supprimer = async (f: Fidele) => {
+    if (!(await confirmer(`Êtes-vous sûr de vouloir supprimer le fidèle ${f.nom} ${f.prenom} (carnet ${f.carnet}) ?`, { titre: 'Supprimer le fidèle', confirmer: 'Supprimer', danger: true }))) return
+    const r = await supprimerFidele(f.id)
+    if (!r.ok) { notifier(false, r.erreur ?? 'La suppression a échoué.'); return }
+    setFideles((l) => l.filter((x) => x.id !== f.id))
+    if (sel?.id === f.id) setSel(null)
+    setMsg(`${f.nom} ${f.prenom} a été supprimé(e).`)
   }
 
   const exporterExcel = async () => {
@@ -247,6 +256,9 @@ export default function Fideles() {
               )) : <p className="vide">Aucune contribution enregistrée.</p>}
             </section>
             <div className="actions">
+              {can('fideles', 'supprimer') && (
+                <button className="ghost danger" onClick={() => void supprimer(sel)}>Supprimer</button>
+              )}
               <button className="ghost" onClick={() => setSel(null)}>Fermer</button>
               {can('fideles', 'modifier') && (
                 <button className="btn" onClick={() => { setFideleEdit(sel); setSel(null) }}>Modifier</button>

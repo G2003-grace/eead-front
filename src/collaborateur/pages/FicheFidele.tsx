@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
-import { addDime, can, SEANCES } from '../collabApi'
+import { addDime, can, modifierDime, SEANCES } from '../collabApi'
 import { fcfa } from '../../lib/config'
+import { confirmer, saisir } from '../../lib/dialogue'
 import { AccesRefuse, BoutonAutorise } from '../Acces'
 
 import { dateCourte, dernierDimanche, imprimerRecu, initiales, MOIS, num, ouvrirFenetreRecu } from '../util'
@@ -24,6 +25,7 @@ export default function FicheFidele({ id, fideles, dimes, clotures, recharger, r
   const [culte, setCulte] = useState(SEANCES[0])
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
+  const [envoi, setEnvoi] = useState(false)
   const saisie = useRef<HTMLInputElement>(null)
 
   const f = fideles.find((x) => x.id === id)
@@ -42,9 +44,34 @@ export default function FicheFidele({ id, fideles, dimes, clotures, recharger, r
     lignes: [`Fidèle : ${f.nom} ${f.prenom}`, `Carnet : ${f.carnet}`, `Culte : ${d.culte}`, `Mode : ${d.mode}`, ...(d.reference ? [`Référence : ${d.reference}`] : [])] }, fenetre)
   const cloturee = clotures.includes(date)
   const valider = async () => {
+    if (envoi) return
     setMsg('')
     if (montant <= 0) return setErr('Saisissez un montant supérieur à 0.')
     if (cloturee) return setErr('La caisse de cette séance est clôturée : choisissez une autre date de collecte.')
+    const existant = siennes.find((d) => d.date === date)
+    if (existant) {
+      const veutModifier = await confirmer(
+        `Une dîme de ${fcfa(existant.montant)} (${existant.mode}, saisie à ${existant.heure.slice(0, 5)}) existe déjà pour ${f.nom} ${f.prenom} le ${dateCourte(date)}.\n\nVoulez-vous modifier cet enregistrement ?`,
+        { titre: 'Enregistrement déjà existant', confirmer: 'Modifier l’existant' },
+      )
+      if (veutModifier) {
+        const v = await saisir('Saisissez le nouveau montant de la dîme.', { titre: 'Corriger la dîme', libelle: 'Nouveau montant (FCFA)', valeur: String(existant.montant), numerique: true, requis: true, confirmer: 'Modifier' })
+        const n = Number((v ?? '').replace(/\D/g, ''))
+        if (!n || n === existant.montant) return
+        setEnvoi(true)
+        try {
+          await modifierDime(existant.id, n)
+          await recharger()
+          setErr(''); setMsg(`Montant modifié : ${fcfa(existant.montant)} → ${fcfa(n)}.`)
+        } catch (e) {
+          setErr(e instanceof Error ? e.message : 'La modification a échoué.')
+        } finally {
+          setEnvoi(false)
+        }
+        return
+      }
+    }
+    setEnvoi(true)
     const fenetre = ouvrirFenetreRecu() // ouverte avant l'attente pour ne pas être bloquée
     try {
       const d = await addDime({ fideleId: id, date, montant, mode, reference, culte })
@@ -54,6 +81,8 @@ export default function FicheFidele({ id, fideles, dimes, clotures, recharger, r
     } catch (e) {
       fenetre?.close()
       setErr(e instanceof Error ? e.message : "L'enregistrement a échoué.")
+    } finally {
+      setEnvoi(false)
     }
   }
 
@@ -105,7 +134,7 @@ export default function FicheFidele({ id, fideles, dimes, clotures, recharger, r
               {cloturee && <p className="cb-info" role="status">Caisse clôturée pour cette date : saisie impossible.</p>}
               <label className="cb-champ">Culte de rattachement<select value={culte} onChange={(e) => setCulte(e.target.value)}>{SEANCES.map((s) => <option key={s}>{s}</option>)}</select></label>
               {msg && <p className="cb-ok" role="status">{msg}</p>}{err && <p className="cb-err" role="alert">{err}</p>}
-              <button className="cb-btn plein" disabled={cloturee} onClick={() => void valider()}><Check size={18} aria-hidden="true" /> Valider et imprimer le reçu</button>
+              <button className="cb-btn plein" disabled={cloturee || envoi} onClick={() => void valider()}><Check size={18} aria-hidden="true" /> {envoi ? 'Enregistrement…' : 'Valider et imprimer le reçu'}</button>
             </div>
           ) : <AccesRefuse quoi="à l'enregistrement des dîmes" compact />}
           {f.notePastorale && (

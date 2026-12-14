@@ -2,8 +2,8 @@ import { aujourdhui, DEPARTEMENTS, departementDe, fcfa, libelleDepartement, NON_
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Calendar, Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAuth } from '../lib/auth'
-import { addVersement, getDimes, updateFidele, updateVersement } from '../lib/api'
-import { notifier } from '../lib/dialogue'
+import { addVersement, getDimes, supprimerDime, updateFidele, updateVersement } from '../lib/api'
+import { confirmer, notifier } from '../lib/dialogue'
 import type { DimesData, NouveauVersement } from '../lib/types'
 import VersementForm from '../components/VersementForm'
 import BoutonExporter from '../components/BoutonExporter'
@@ -198,6 +198,35 @@ export default function Dimes() {
     if (!brut && courant.orig === 0) return
     const n = Number(brut.replace(/\s+/g, ''))
     if (n === courant.orig) return
+    if (courant.orig > 0 && n === 0) {
+      let existants = (data?.versements ?? []).filter((v) => v.fideleId === courant.fideleId && v.date === courant.date)
+      let cible = existants[existants.length - 1]
+      if (!cible?.id) {
+        const fresh = await getDimes()
+        setData(fresh)
+        existants = fresh.versements.filter((v) => v.fideleId === courant.fideleId && v.date === courant.date)
+        cible = existants[existants.length - 1]
+      }
+      if (!cible?.id) {
+        notifier(false, 'Versement introuvable pour cette date.')
+        return
+      }
+      const ok = await confirmer(
+        `Êtes-vous sûr de vouloir supprimer ce versement de ${fcfa(cible.montant)} ?`,
+        { titre: 'Supprimer le versement', confirmer: 'Supprimer', danger: true },
+      )
+      if (!ok) return
+      savingRef.current = true
+      try {
+        const r = await supprimerDime(cible.id)
+        if (!r.ok) { notifier(false, r.erreur ?? 'La suppression a échoué.'); return }
+        setData((d) => d ? { ...d, versements: d.versements.filter((v) => v.id !== cible!.id) } : d)
+        notifier(true, 'Versement supprimé.')
+      } finally {
+        savingRef.current = false
+      }
+      return
+    }
     if (!Number.isFinite(n) || n <= 0) {
       notifier(false, courant.orig > 0 ? 'Le montant doit être supérieur à 0.' : 'Saisissez un montant supérieur à 0.')
       return
@@ -541,7 +570,7 @@ export default function Dimes() {
                         {enEdition && (
                           <input
                             type="number"
-                            min={1}
+                            min={0}
                             className="dimes-inline-input num"
                             autoFocus
                             value={edit.valeur}

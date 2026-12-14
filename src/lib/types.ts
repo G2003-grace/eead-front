@@ -1,5 +1,5 @@
-export type Module = 'dimes' | 'offrandes' | 'dons' | 'fideles' | 'rapports' | 'depenses' | 'membres'
-export type Action = 'voir' | 'ajouter' | 'modifier' | 'annuler'
+export type Module = 'dimes' | 'offrandes' | 'dons' | 'fideles' | 'rapports' | 'depenses' | 'budgets' | 'membres'
+export type Action = 'voir' | 'ajouter' | 'modifier' | 'supprimer'
 export type Perms = Partial<Record<Module, Partial<Record<Action, boolean>>>>
 
 export interface Contribution { libelle: string; date: string; montant: number }
@@ -19,6 +19,13 @@ export interface Fidele {
   contributions: Contribution[]
 }
 
+export interface HoraireCollaborateur {
+  jour_semaine: number
+  heure_debut: string
+  heure_fin: string
+  is_active: boolean
+}
+
 export interface Collaborateur {
   id: string
   nom: string
@@ -29,6 +36,8 @@ export interface Collaborateur {
   admin: boolean
   telephone?: string
   permissions?: Perms
+  accesLibre?: boolean
+  horaires?: HoraireCollaborateur[] | null
   derniereConnexion?: string | null
   motDePasse?: string | null // mot de passe temporaire, renvoyé une seule fois à la création
   emailEnvoye?: boolean
@@ -76,7 +85,7 @@ export type TypeAction = 'Connexion' | 'Validation' | 'Création' | 'Modificatio
 export interface EntreeJournal { id: string; date: string; utilisateur: string; email: string; action: TypeAction; module: string; description: string }
 export interface JournalData { total: number; stats: { aujourdhui: number; critiques: number; actifs: number }; entrees: EntreeJournal[] }
 
-export interface TransactionRapport { id: string; date: string; type: 'Dîme' | 'Offrande' | 'Don Spécial'; donateur: string; detail?: string; collaborateur: string; methode: string; reference?: string; montant: number }
+export interface TransactionRapport { id: string; date: string; type: 'Dîme' | 'Offrande' | 'Don Spécial' | 'Dépense'; donateur: string; detail?: string; collaborateur: string; methode: string; reference?: string; montant: number }
 export interface RapportData {
   total: number
   totaux: { dimes: number; offrandes: number; dons: number; depenses: number }
@@ -92,6 +101,14 @@ export type MajFidele = Partial<Pick<Fidele, 'nom' | 'prenom' | 'carnet' | 'tele
 export interface NouveauVersement { fideleId: string; date: string; montant: number; mode?: ModePaiement; reference?: string }
 export interface NouvelleOffrande { date: string; categorie: Categorie; detail: string; montant: number; mode: ModePaiement; reference?: string; note: string }
 export interface NouveauCollaborateur { nom: string; prenom: string; email: string; role: string; telephone?: string }
+
+export interface Budget {
+  id: string
+  annee: number
+  categorie: string
+  montantPrevu: number
+  note?: string | null
+}
 
 /** Dépense (sortie d'argent) — champs de l'API Laravel */
 export interface Depense {

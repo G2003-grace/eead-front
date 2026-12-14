@@ -9,6 +9,8 @@ export interface BUser {
   email_envoye?: boolean
   email_erreur?: string | null
   doit_changer_mdp?: boolean
+  acces_libre?: boolean
+  horaires?: unknown
 }
 export interface BFidele {
   id: string; nom: string; prenom: string; numero_carnet: string; telephone?: string | null; adresse?: string | null
