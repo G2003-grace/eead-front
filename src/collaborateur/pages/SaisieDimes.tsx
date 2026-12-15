@@ -28,6 +28,7 @@ export default function SaisieDimes({ fideles, dimes, clotures, recharger, ongle
   const [recapOuvert, setRecapOuvert] = useState(false)
   const [tout, setTout] = useState(false)
   const rech = useRef<HTMLInputElement>(null)
+  const envoiRef = useRef(false)
 
   const cloturee = clotures.includes(date)
   const seance = useMemo(
@@ -40,11 +41,11 @@ export default function SaisieDimes({ fideles, dimes, clotures, recharger, ongle
   const fidele = (id: string) => fideles.find((f) => f.id === id)
 
   const enregistrer = async () => {
-    if (envoi) return
+    if (envoiRef.current || envoi) return
     setMsg('')
     if (!sel) return setErr('Recherchez puis sélectionnez un fidèle.')
     if (montant <= 0) return setErr('Saisissez un montant supérieur à 0.')
-    const existant = dimes.find((d) => d.date === date && d.fideleId === sel.id)
+    const existant = dimes.find((d) => d.date.slice(0, 10) === date && d.fideleId === sel.id)
     if (existant) {
       const modifierExistant = await confirmer(
         `Une dîme de ${fcfa(existant.montant)} (${existant.mode}) est déjà enregistrée pour ${sel.nom} ${sel.prenom} à la date du ${date}. Voulez-vous modifier cet enregistrement existant ? (Annuler pour refaire un nouvel enregistrement)`,
@@ -55,13 +56,16 @@ export default function SaisieDimes({ fideles, dimes, clotures, recharger, ongle
         return
       }
     }
+    envoiRef.current = true
     setEnvoi(true)
     try {
       await addDime({ fideleId: sel.id, date, montant, mode, reference, culte: 'Dimanche culte' })
     } catch (e) {
+      envoiRef.current = false
       setEnvoi(false)
       return setErr(e instanceof Error ? e.message : "L'enregistrement a échoué.")
     }
+    envoiRef.current = false
     setEnvoi(false)
     void recharger()
     setMsg(`Dîme de ${fcfa(montant)} enregistrée pour ${sel.nom} ${sel.prenom} (carnet ${sel.carnet}).`)
@@ -169,7 +173,7 @@ export default function SaisieDimes({ fideles, dimes, clotures, recharger, ongle
               {affichees.map((d) => { const f = fidele(d.fideleId); return (
                 <tr key={d.id}><td><span className="cb-ini">{f ? initiales(f.nom, f.prenom) : '?'}</span><b>{f?.nom} {f?.prenom}</b></td><td><code>N° {f?.carnet}</code></td>
                   <td>{d.mode}</td><td><code>{d.reference || '—'}</code></td><td>{d.heure}</td><td className="r"><b>{num(d.montant)}</b> FCFA</td>
-                  <td>{!cloturee && <BoutonAutorise autorise={can('dimes', 'modifier')} className="cb-ic" label="Modifier le montant" onClick={() => void modifier(d)}><Pencil size={16} aria-hidden="true" /></BoutonAutorise>}{!cloturee && can('dimes', 'supprimer') && <button className="cb-ic" aria-label="Supprimer" title="Supprimer" onClick={() => void supprimer(d)}><Trash2 size={16} aria-hidden="true" /></button>}</td></tr>) })}
+                  <td><BoutonAutorise autorise={can('dimes', 'modifier')} className="cb-ic" label="Modifier le montant" onClick={() => void modifier(d)}><Pencil size={16} aria-hidden="true" /></BoutonAutorise>{can('dimes', 'supprimer') && <button className="cb-ic" aria-label="Supprimer" title="Supprimer" onClick={() => void supprimer(d)}><Trash2 size={16} aria-hidden="true" /></button>}</td></tr>) })}
               {!seance.length && <tr><td colSpan={7} className="cb-vide">Aucune dîme enregistrée pour cette séance.</td></tr>}
             </tbody>
           </table>

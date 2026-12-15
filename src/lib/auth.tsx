@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Action, Module, Perms, Profil } from './types'
 
@@ -39,11 +39,28 @@ export function AuthProvider({ children, profilInitial = null, onSignOut }: Prov
     setPerms(p.role === 'pasteur' ? {} : permsCollab)
   }
 
-  const signOut = () => {
+  const signOut = useCallback(() => {
     setProfil(null)
     setPerms({})
     onSignOut?.()
-  }
+  }, [onSignOut])
+
+  // Déconnexion automatique après 15 minutes d'inactivité
+  useEffect(() => {
+    if (!profil) return
+    const DELAI_MS = 15 * 60 * 1000
+    let timer = window.setTimeout(signOut, DELAI_MS)
+    const reset = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(signOut, DELAI_MS)
+    }
+    const evts = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'] as const
+    evts.forEach((e) => window.addEventListener(e, reset, { passive: true }))
+    return () => {
+      window.clearTimeout(timer)
+      evts.forEach((e) => window.removeEventListener(e, reset))
+    }
+  }, [profil, signOut])
 
   return <Ctx.Provider value={{ profil, isPasteur, can, signIn, signOut }}>{children}</Ctx.Provider>
 }

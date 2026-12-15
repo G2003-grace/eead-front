@@ -116,16 +116,16 @@ function VueFinanciere() {
       </div>
 
       <div className="stats four">
-        <div className="card stat"><span>Dîmes</span><b>{fcfa(t.dimes)}</b></div>
-        <div className="card stat"><span>Offrandes</span><b>{fcfa(t.offrandes)}</b></div>
+        <div className="card stat"><span>Entrées</span><b>{fcfa(total)}</b></div>
         <div className="card stat"><span>Dépenses</span><b>{fcfa(t.depenses)}</b></div>
-        <div className="card stat"><span>Solde</span><b className={total - t.depenses >= 0 ? 'vert' : 'rouge-txt'}>{total - t.depenses < 0 ? '−' : ''}{fcfa(Math.abs(total - t.depenses))}</b></div>
+        <div className="card stat"><span>Solde de la période</span><b className={total - t.depenses >= 0 ? 'vert' : 'rouge-txt'}>{total - t.depenses < 0 ? '−' : ''}{fcfa(Math.abs(total - t.depenses))}</b></div>
+        <div className="card stat"><span>Solde trésorerie</span><b className={d.soldeTresorerie >= 0 ? 'vert' : 'rouge-txt'}>{d.soldeTresorerie < 0 ? '−' : ''}{fcfa(Math.abs(d.soldeTresorerie))}</b></div>
       </div>
 
       <div className="grid2">
         <div className="card">
           <h2>{mode === 'annee' ? `Entrées et dépenses ${annee}` : mode === 'semestre' ? `Entrées et dépenses S${semestre} ${annee}` : mode === 'trimestre' ? `Entrées et dépenses T${trimestre} ${annee}` : 'Entrées et dépenses par semaine'}</h2>
-          <p className="sub">Argent reçu (dîmes, offrandes) et argent dépensé</p>
+    
           {mode === 'mois' ? (
             <GraphiqueSemaines mois={mois} entrees={d.semaines} sorties={d.semainesSorties} precedent={prec} />
           ) : (
@@ -146,7 +146,7 @@ function VueFinanciere() {
         <div className="card">
           <h2>Répartition de la caisse</h2><p className="sub">Ventilation du solde par compte (sans dépense)</p>
           {(() => {
-            const soldeDispo = Math.max(0, total - t.depenses)
+            const soldeDispo = Math.max(0, d.soldeTresorerie)
             const autres = repCaisse.microfinance_vert + repCaisse.microfinance_jaune + repCaisse.banque
             const physique = Math.max(0, soldeDispo - autres)
             const comptes = [
@@ -246,7 +246,7 @@ function VueFinanciere() {
         <div className="cb-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }} onClick={() => !savingRep && setRepOuvert(false)}>
           <div className="card" role="dialog" aria-modal="true" aria-label="Répartition de la caisse" style={{ width: 'min(460px, 100%)', maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <h2 style={{ marginTop: 0 }}>Répartition de la caisse</h2>
-            <p className="sub">Solde disponible : <b>{fcfa(total - t.depenses)}</b></p>
+            <p className="sub">Solde trésorerie disponible : <b>{fcfa(d.soldeTresorerie)}</b></p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, margin: '14px 0' }}>
               <label className="champ">Microfinance (Vert)
                 <input type="number" min={0} value={repForm.microfinance_vert} onChange={(e) => setRepForm({ ...repForm, microfinance_vert: Number(e.target.value) || 0 })} />
@@ -259,7 +259,7 @@ function VueFinanciere() {
               </label>
               <div className="between note" style={{ padding: '8px 10px', background: '#f8fafc', borderRadius: 6, border: '1px solid #e2e8f0' }}>
                 <span>Caisse (Caisse physique — automatique)</span>
-                <b>{fcfa(Math.max(0, (total - t.depenses) - (repForm.microfinance_vert + repForm.microfinance_jaune + repForm.banque)))}</b>
+                <b>{fcfa(Math.max(0, d.soldeTresorerie - (repForm.microfinance_vert + repForm.microfinance_jaune + repForm.banque)))}</b>
               </div>
             </div>
             <p className="note" style={{ marginBottom: 14 }}>
@@ -272,7 +272,7 @@ function VueFinanciere() {
                 className="btn"
                 disabled={savingRep}
                 onClick={async () => {
-                  const physique = Math.max(0, (total - t.depenses) - (repForm.microfinance_vert + repForm.microfinance_jaune + repForm.banque))
+                  const physique = Math.max(0, d.soldeTresorerie - (repForm.microfinance_vert + repForm.microfinance_jaune + repForm.banque))
                   setSavingRep(true)
                   const r = await saveRepartitionCaisse({ ...repForm, caisse_physique: physique })
                   setSavingRep(false)

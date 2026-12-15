@@ -103,10 +103,6 @@ export default function RegistreMensuel({ fideles, dimes, clotures, recharger, m
   }
 
   const demarrerEditMontant = (id: string, date: string, montantActuel: number) => {
-    if (clotures.includes(date)) {
-      notifier(false, 'La caisse de cette séance est clôturée : seul le pasteur peut modifier cette dîme.')
-      return
-    }
     if (montantActuel === 0 && !can('dimes', 'ajouter')) {
       notifier(false, "Vous n'avez pas la permission d'ajouter une dîme.")
       return

@@ -436,6 +436,7 @@ export async function getRapport(mois: string): Promise<RapportData> {
 export interface RapportPeriodeData extends RapportData {
   series: { label: string; entrees: number; sorties: number }[]
   depensesParCategorie: Record<string, number>
+  soldeTresorerie: number
 }
 
 const MOIS_COURTS_FR = ['Janv', 'Févr', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sept', 'Oct', 'Nov', 'Déc']
@@ -445,6 +446,15 @@ export async function getRapportPeriode(
   annee: number,
   valeur: number,
 ): Promise<RapportPeriodeData> {
+  const moisFin = mode === 'trimestre' ? valeur * 3 : mode === 'semestre' ? valeur * 6 : mode === 'mois' ? valeur : 12
+  const dateFin = `${annee}-${String(moisFin).padStart(2, '0')}-31`
+
+  const [allDimes, allOffrandes, allDeps] = await Promise.all([tout<BDime>('/dimes'), tout<BOffrande>('/offrandes'), toutesDepenses()])
+  const soldeTresorerie =
+    allDimes.filter((x) => !x.annulee && x.date_collecte.slice(0, 10) <= dateFin).reduce((s, x) => s + Number(x.montant), 0) +
+    allOffrandes.filter((x) => !x.annulee && x.date_collecte.slice(0, 10) <= dateFin).reduce((s, x) => s + Number(x.montant), 0) -
+    allDeps.filter((x) => x.date_depense.slice(0, 10) <= dateFin).reduce((s, x) => s + Number(x.montant), 0)
+
   if (mode === 'mois') {
     const moisStr = `${annee}-${String(valeur).padStart(2, '0')}`
     const [r, deps] = await Promise.all([getRapport(moisStr), toutesDepenses({ annee: String(annee), mois: valeur })])
@@ -454,6 +464,7 @@ export async function getRapportPeriode(
       ...r,
       series: r.semaines.map((e, i) => ({ label: `Sem. ${i + 1}`, entrees: e, sorties: r.semainesSorties[i] ?? 0 })),
       depensesParCategorie,
+      soldeTresorerie,
     }
   }
 
@@ -461,7 +472,6 @@ export async function getRapportPeriode(
   const [dimes, offrandes, deps] = await Promise.all([tout<BDime>('/dimes', q), tout<BOffrande>('/offrandes', q), toutesDepenses(q)])
 
   const moisDebut = mode === 'trimestre' ? (valeur - 1) * 3 + 1 : mode === 'semestre' ? (valeur - 1) * 6 + 1 : 1
-  const moisFin = mode === 'trimestre' ? valeur * 3 : mode === 'semestre' ? valeur * 6 : 12
   const dansPeriode = (dateStr: string) => {
     const m = Number(dateStr.slice(5, 7))
     return m >= moisDebut && m <= moisFin
@@ -505,6 +515,7 @@ export async function getRapportPeriode(
     transactions,
     series,
     depensesParCategorie,
+    soldeTresorerie,
   }
 }
 
