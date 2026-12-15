@@ -84,20 +84,20 @@ export default function Profil() {
     <div className="cb-page">
       <div className="cb-head"><div><h1>Mon profil</h1><p className="cb-sub">Vos informations, vos accès et l'historique de vos actions.</p></div></div>
 
-      <div className="cb-card cb-profil">
-        <div className="cb-profil-top">
+      <div className="cb-card cb-profil" style={{ padding: 16 }}>
+        <div className="cb-profil-top" style={{ gap: 14, marginBottom: 12, alignItems: 'center' }}>
           {photoUrl ? (
-            <img src={photoUrl} alt={`${moi.prenom} ${moi.nom}`} className="cb-ini grand" style={{ objectFit: 'cover', padding: 0 }} />
+            <img src={photoUrl} alt={`${moi.prenom} ${moi.nom}`} className="cb-ini grand" style={{ width: 88, height: 88, borderRadius: 16, objectFit: 'cover', padding: 0 }} />
           ) : (
-            <span className="cb-ini grand">{initiales(moi.prenom, moi.nom)}</span>
+            <span className="cb-ini grand" style={{ width: 88, height: 88, borderRadius: 16, fontSize: 28 }}>{initiales(moi.prenom, moi.nom)}</span>
           )}
-          <div className="cb-profil-identite">
-            <h2>{moi.prenom} {moi.nom}</h2>
-            <div className="cb-profil-badges">
+          <div className="cb-profil-identite" style={{ gap: 4 }}>
+            <h2 style={{ margin: 0 }}>{moi.prenom} {moi.nom}</h2>
+            <div className="cb-profil-badges" style={{ gap: 6 }}>
               <span className="cb-tag">{moi.role}</span>
-              <span className={moi.actif ? 'cb-tag vert' : 'cb-tag rouge'}>● {moi.actif ? 'Compte actif' : 'Compte désactivé'}</span>
+              <span className={moi.actif ? 'cb-tag vert' : 'cb-tag rouge'}></span>
             </div>
-            <div style={{ marginTop: 8 }}>
+            <div style={{ marginTop: 6 }}>
               <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => void changerPhoto(e)} />
               <button type="button" className="cb-btn clair" style={{ padding: '4px 10px', fontSize: 12 }} disabled={envoiPhoto} onClick={() => fileRef.current?.click()}>
                 {envoiPhoto ? 'Envoi…' : photoUrl ? 'Modifier la photo' : 'Ajouter une photo'}
@@ -105,7 +105,7 @@ export default function Profil() {
             </div>
           </div>
         </div>
-        <div className="cb-profil-grid">
+        <div className="cb-profil-grid" style={{ gap: 8 }}>
           <div className="cb-profil-item"><span>Nom</span><b>{moi.nom}</b></div>
           <div className="cb-profil-item"><span>Prénom</span><b>{moi.prenom}</b></div>
           <div className="cb-profil-item"><span>Rôle</span><b>{moi.role}</b></div>

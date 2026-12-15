@@ -437,6 +437,7 @@ export interface RapportPeriodeData extends RapportData {
   series: { label: string; entrees: number; sorties: number }[]
   depensesParCategorie: Record<string, number>
   soldeTresorerie: number
+  soldeActuel: number
 }
 
 const MOIS_COURTS_FR = ['Janv', 'Févr', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sept', 'Oct', 'Nov', 'Déc']
@@ -450,6 +451,10 @@ export async function getRapportPeriode(
   const dateFin = `${annee}-${String(moisFin).padStart(2, '0')}-31`
 
   const [allDimes, allOffrandes, allDeps] = await Promise.all([tout<BDime>('/dimes'), tout<BOffrande>('/offrandes'), toutesDepenses()])
+  const soldeActuel =
+    allDimes.filter((x) => !x.annulee).reduce((s, x) => s + Number(x.montant), 0) +
+    allOffrandes.filter((x) => !x.annulee).reduce((s, x) => s + Number(x.montant), 0) -
+    allDeps.reduce((s, x) => s + Number(x.montant), 0)
   const soldeTresorerie =
     allDimes.filter((x) => !x.annulee && x.date_collecte.slice(0, 10) <= dateFin).reduce((s, x) => s + Number(x.montant), 0) +
     allOffrandes.filter((x) => !x.annulee && x.date_collecte.slice(0, 10) <= dateFin).reduce((s, x) => s + Number(x.montant), 0) -
@@ -465,6 +470,7 @@ export async function getRapportPeriode(
       series: r.semaines.map((e, i) => ({ label: `Sem. ${i + 1}`, entrees: e, sorties: r.semainesSorties[i] ?? 0 })),
       depensesParCategorie,
       soldeTresorerie,
+      soldeActuel,
     }
   }
 
@@ -516,6 +522,7 @@ export async function getRapportPeriode(
     series,
     depensesParCategorie,
     soldeTresorerie,
+    soldeActuel,
   }
 }
 

@@ -144,9 +144,9 @@ function VueFinanciere() {
           )}
         </div>
         <div className="card">
-          <h2>Répartition de la caisse</h2><p className="sub">Ventilation du solde par compte (sans dépense)</p>
+          <h2>Répartition de la caisse</h2><p className="sub">Ventilation du solde actuel (à ce jour, hors période filtrée)</p>
           {(() => {
-            const soldeDispo = Math.max(0, d.soldeTresorerie)
+            const soldeDispo = Math.max(0, d.soldeActuel)
             const autres = repCaisse.microfinance_vert + repCaisse.microfinance_jaune + repCaisse.banque
             const physique = Math.max(0, soldeDispo - autres)
             const comptes = [
@@ -246,7 +246,7 @@ function VueFinanciere() {
         <div className="cb-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }} onClick={() => !savingRep && setRepOuvert(false)}>
           <div className="card" role="dialog" aria-modal="true" aria-label="Répartition de la caisse" style={{ width: 'min(460px, 100%)', maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <h2 style={{ marginTop: 0 }}>Répartition de la caisse</h2>
-            <p className="sub">Solde trésorerie disponible : <b>{fcfa(d.soldeTresorerie)}</b></p>
+            <p className="sub">Solde actuel disponible (à ce jour) : <b>{fcfa(d.soldeActuel)}</b></p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, margin: '14px 0' }}>
               <label className="champ">Microfinance (Vert)
                 <input type="number" min={0} value={repForm.microfinance_vert} onChange={(e) => setRepForm({ ...repForm, microfinance_vert: Number(e.target.value) || 0 })} />
@@ -259,32 +259,47 @@ function VueFinanciere() {
               </label>
               <div className="between note" style={{ padding: '8px 10px', background: '#f8fafc', borderRadius: 6, border: '1px solid #e2e8f0' }}>
                 <span>Caisse (Caisse physique — automatique)</span>
-                <b>{fcfa(Math.max(0, d.soldeTresorerie - (repForm.microfinance_vert + repForm.microfinance_jaune + repForm.banque)))}</b>
+                <b>{fcfa(Math.max(0, d.soldeActuel - (repForm.microfinance_vert + repForm.microfinance_jaune + repForm.banque)))}</b>
               </div>
             </div>
-            <p className="note" style={{ marginBottom: 14 }}>
-              Total réparti hors caisse : <b>{fcfa(repForm.microfinance_vert + repForm.microfinance_jaune + repForm.banque)}</b>
-            </p>
-            <div className="btns" style={{ justifyContent: 'flex-end' }}>
-              <button type="button" className="ghost" disabled={savingRep} onClick={() => setRepOuvert(false)}>Annuler</button>
-              <button
-                type="button"
-                className="btn"
-                disabled={savingRep}
-                onClick={async () => {
-                  const physique = Math.max(0, d.soldeTresorerie - (repForm.microfinance_vert + repForm.microfinance_jaune + repForm.banque))
-                  setSavingRep(true)
-                  const r = await saveRepartitionCaisse({ ...repForm, caisse_physique: physique })
-                  setSavingRep(false)
-                  if (!r.ok) { notifier(false, r.erreur ?? 'Erreur lors de la sauvegarde.'); return }
-                  if (r.data) setRepCaisse(r.data)
-                  setRepOuvert(false)
-                  notifier(true, 'Répartition de la caisse enregistrée.')
-                }}
-              >
-                {savingRep ? 'Enregistrement…' : 'Enregistrer'}
-              </button>
-            </div>
+            {(() => {
+              const horsCaisse = repForm.microfinance_vert + repForm.microfinance_jaune + repForm.banque
+              const physique = Math.max(0, d.soldeActuel - horsCaisse)
+              const totalReparti = horsCaisse + physique
+              const depasse = horsCaisse > Math.max(0, d.soldeActuel) || totalReparti > Math.max(0, d.soldeActuel)
+              return (
+                <>
+                  <p className="note" style={{ marginBottom: depasse ? 6 : 14 }}>
+                    Total réparti (avec caisse physique) : <b>{fcfa(totalReparti)}</b>
+                  </p>
+                  {depasse && (
+                    <p className="rouge-txt" style={{ fontSize: 13, marginBottom: 12 }}>
+                      La somme (Microfinance Vert + Compte Épargne + Banque + Caisse physique = {fcfa(totalReparti)}) ne peut pas dépasser le solde actuel ({fcfa(Math.max(0, d.soldeActuel))}).
+                    </p>
+                  )}
+                  <div className="btns" style={{ justifyContent: 'flex-end' }}>
+                    <button type="button" className="ghost" disabled={savingRep} onClick={() => setRepOuvert(false)}>Annuler</button>
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={savingRep || depasse}
+                      onClick={async () => {
+                        if (depasse) return
+                        setSavingRep(true)
+                        const r = await saveRepartitionCaisse({ ...repForm, caisse_physique: physique })
+                        setSavingRep(false)
+                        if (!r.ok) { notifier(false, r.erreur ?? 'Erreur lors de la sauvegarde.'); return }
+                        if (r.data) setRepCaisse(r.data)
+                        setRepOuvert(false)
+                        notifier(true, 'Répartition de la caisse enregistrée.')
+                      }}
+                    >
+                      {savingRep ? 'Enregistrement…' : 'Enregistrer'}
+                    </button>
+                  </div>
+                </>
+              )
+            })()}
           </div>
         </div>
       )}

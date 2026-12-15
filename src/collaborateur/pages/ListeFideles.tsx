@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { can, importerFidelesC, supprimerFideleC } from '../collabApi'
 import { moisCourant } from '../registresApi'
-import { dateCourte, num } from '../util'
+import { dateCourte } from '../util'
 import { aujourdhui, DEPARTEMENTS, departementDe, NON_CLASSE } from '../../lib/config'
 import { exporterFidelesExcelParDepartement } from '../../lib/export'
 import { confirmer, notifier } from '../../lib/dialogue'
@@ -39,7 +39,6 @@ export default function ListeFideles({ fideles, dimes, recharger, ouvrirFiche }:
     }
     return m
   }, [dimes])
-  const derniere = (id: string): Dime | undefined => dernieres.get(id)
   const lignes = useMemo(() => fideles
     .filter((f) => `${f.nom} ${f.prenom} ${f.carnet}`.toLowerCase().includes(q.toLowerCase()) &&
       (!statut || (statut === 'aucun' ? f.statut === null : f.statut === statut)) &&
@@ -152,14 +151,13 @@ export default function ListeFideles({ fideles, dimes, recharger, ouvrirFiche }:
       </div>
       <div className="cb-card nopad">
         <div className="cb-scroll"><table>
-          <thead><tr><th style={{ position: 'sticky', left: 0, background: '#f8fafc', zIndex: 3 }}>N° carnet</th><th>Nom</th><th>Prénom</th>{voitDimes && <th>Dernière dîme enregistrée</th>}<th>Statut</th><th className="r">Actions</th></tr></thead>
+          <thead><tr><th style={{ position: 'sticky', left: 0, background: '#f8fafc', zIndex: 3 }}>N° carnet</th><th>Nom</th><th>Prénom</th><th>Statut</th><th className="r" style={{ textAlign: 'right' }}>Actions</th></tr></thead>
           <tbody>
-            {vue.map((f) => { const d = derniere(f.id); return (
+            {vue.map((f) => (
               <tr key={f.id}><td style={{ position: 'sticky', left: 0, background: '#fff', zIndex: 2 }}><code>{f.carnet}</code></td><td><b>{f.nom}</b></td><td>{f.prenom}</td>
-                {voitDimes && <td>{d ? <>{dateCourte(d.date)}<small className="bleu">{num(d.montant)} FCFA</small></> : '—'}</td>}
                 <td>{f.statut && <span className={f.statut === 'Membre' ? 'cb-tag' : 'cb-tag rouge'}>● {f.statut}</span>}</td>
-                <td className="r"><button className="cb-lien" onClick={() => ouvrirFiche(f.id)}>{voitDimes ? 'Historique' : 'Fiche'}</button><button className="cb-ic" aria-label="Modifier" title="Modification à venir" disabled><Pencil size={16} aria-hidden="true" /></button>{can('fideles', 'supprimer') && <button className="cb-ic" aria-label="Supprimer" title="Supprimer" onClick={() => void supprimer(f)}><Trash2 size={16} aria-hidden="true" /></button>}</td></tr>) })}
-            {!vue.length && <tr><td colSpan={voitDimes ? 6 : 5} className="cb-vide">Aucun fidèle ne correspond à ces critères.</td></tr>}
+                <td className="r"><button className="cb-lien" onClick={() => ouvrirFiche(f.id)}>{voitDimes ? 'Historique' : 'Fiche'}</button><button className="cb-ic" aria-label="Modifier" title="Modification à venir" disabled><Pencil size={16} aria-hidden="true" /></button>{can('fideles', 'supprimer') && <button className="cb-ic" aria-label="Supprimer" title="Supprimer" onClick={() => void supprimer(f)}><Trash2 size={16} aria-hidden="true" /></button>}</td></tr>))}
+            {!vue.length && <tr><td colSpan={5} className="cb-vide">Aucun fidèle ne correspond à ces critères.</td></tr>}
           </tbody></table></div>
         <Pager page={page} pages={pages} onPage={setPage} texte={`Affichage de ${lignes.length ? (page - 1) * PAGE + 1 : 0} à ${Math.min(page * PAGE, lignes.length)} sur ${lignes.length} fidèles`} />
       </div>
