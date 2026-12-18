@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Download, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Paperclip, Pencil, Plus, Trash2 } from 'lucide-react'
 import { getDepenses, getDepensesParMois, supprimerDepense, voirJustificatif } from '../lib/api'
 import { fcfa } from '../lib/config'
 import { confirmer } from '../lib/dialogue'
-import { telechargerCsv } from '../lib/export'
+import { telechargerCsv, telechargerPdfTableau } from '../lib/export'
+import BoutonExporter from '../components/BoutonExporter'
 import { useAuth } from '../lib/auth'
 import DepenseForm from '../components/DepenseForm'
 import Pager from '../components/Pager'
@@ -87,6 +88,16 @@ export function VueDepenses({ peutAjouter, peutModifier, peutSupprimer, estPaste
     ['Date', 'Libellé', 'Catégorie', 'Bénéficiaire', 'Description', 'Montant (FCFA)', 'Enregistré par', 'Justificatif'],
     ...filtree.map((d) => [d.date, d.titre, d.categorie, d.beneficiaire, d.description, d.montant, d.auteur, d.justificatif ? 'Oui' : 'Non']),
   ])
+  const exporterPdf = () => telechargerPdfTableau({
+    nomFichier: `depenses-${mois}.pdf`,
+    titreDocument: `Dépenses — ${mois}`,
+    resume: [`Nombre : ${filtree.length}`, `Total : ${fcfa(total)}`],
+    entetes: ['Date', 'Libellé', 'Catégorie', 'Bénéficiaire', 'Montant (FCFA)'],
+    lignes: filtree.map((d) => [d.date, d.titre, d.categorie, d.beneficiaire || '—', d.montant]),
+    pied: ['TOTAL', '', '', '', total],
+    colonnesDroite: [4],
+    colonnesGras: [1, 4],
+  })
   const enregistre = (avertissement?: string) => { setForm(null); setMsg(avertissement ?? ''); void charger() }
 
   return (
@@ -140,7 +151,7 @@ export function VueDepenses({ peutAjouter, peutModifier, peutSupprimer, estPaste
         <input placeholder="Rechercher (libellé, bénéficiaire…)" value={q} onChange={(e) => filtre(() => setQ(e.target.value))} aria-label="Rechercher" />
         <select value={cat} onChange={(e) => filtre(() => setCat(e.target.value))} aria-label="Catégorie"><option value="">Toutes les catégories</option>{cats.map((c) => <option key={c}>{c}</option>)}</select>
         <input type="month" value={mois} onChange={(e) => e.target.value && filtre(() => setMois(e.target.value))} aria-label="Mois" />
-        <button className="ghost avec-icone" onClick={exporter} disabled={!filtree.length}><Download size={16} aria-hidden="true" />Exporter</button>
+        <BoutonExporter onExcel={exporter} onPdf={exporterPdf} onImprimer={() => window.print()} />
       </div>
 
       <div className="card nopad">
