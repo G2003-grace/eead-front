@@ -582,3 +582,226 @@ export async function telechargerPdfDimes(p: PdfDimesParams): Promise<void> {
     paysage: p.colonnes.length > 6,
   })
 }
+
+export interface RapportExcelParams {
+  nomFichier: string
+  titre: string
+  mode: 'annee' | 'semestre' | 'trimestre' | 'mois'
+  annee: number
+  totaux: { entrees: number; depenses: number; soldePeriode: number; soldeTresorerie: number }
+  series: { label: string; entrees: number; sorties: number }[]
+  repartition: { label: string; montant: number; couleur: string }[]
+  ecarts: { categorie: string; prevu: number; realise: number; ecart: number; taux: number }[]
+  transactions: { date: string; type: string; donateur: string; collaborateur: string; methode: string; reference?: string; montant: number }[]
+}
+
+function dessinerGraphiqueBarres(series: { label: string; entrees: number; sorties: number }[]): string {
+  const c = document.createElement('canvas')
+  c.width = 640
+  c.height = 260
+  const ctx = c.getContext('2d')!
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, c.width, c.height)
+  const max = Math.max(1, ...series.flatMap((s) => [s.entrees, s.sorties]))
+  const padL = 55, padB = 36, padT = 24, padR = 20
+  const w = c.width - padL - padR
+  const h = c.height - padT - padB
+  const step = w / Math.max(1, series.length)
+  ctx.font = '11px sans-serif'
+  series.forEach((s, i) => {
+    const x = padL + i * step + step * 0.15
+    const bw = Math.max(6, step * 0.3)
+    const hE = (s.entrees / max) * h
+    const hS = (s.sorties / max) * h
+    ctx.fillStyle = '#2563eb'
+    ctx.fillRect(x, padT + h - hE, bw, hE)
+    ctx.fillStyle = '#d97706'
+    ctx.fillRect(x + bw + 2, padT + h - hS, bw, hS)
+    ctx.fillStyle = '#334155'
+    ctx.fillText(s.label, x, c.height - 14)
+  })
+  ctx.fillStyle = '#2563eb'; ctx.fillRect(padL, 6, 10, 10)
+  ctx.fillStyle = '#0f172a'; ctx.fillText('Entrées', padL + 14, 15)
+  ctx.fillStyle = '#d97706'; ctx.fillRect(padL + 80, 6, 10, 10)
+  ctx.fillStyle = '#0f172a'; ctx.fillText('Dépenses', padL + 94, 15)
+  return c.toDataURL('image/png')
+}
+
+function dessinerCamembert(items: { label: string; montant: number; couleur: string }[]): string {
+  const c = document.createElement('canvas')
+  c.width = 460
+  c.height = 240
+  const ctx = c.getContext('2d')!
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, c.width, c.height)
+  const total = items.reduce((s, x) => s + Math.max(0, x.montant), 0) || 1
+  let angle = -Math.PI / 2
+  const cx = 110, cy = 120, r = 85
+  items.forEach((it, idx) => {
+    const slice = (Math.max(0, it.montant) / total) * Math.PI * 2
+    ctx.beginPath()
+    ctx.moveTo(cx, cy)
+    ctx.arc(cx, cy, r, angle, angle + slice)
+    ctx.closePath()
+    ctx.fillStyle = it.couleur
+    ctx.fill()
+    angle += slice
+    ctx.fillStyle = it.couleur
+    ctx.fillRect(225, 45 + idx * 36, 12, 12)
+    ctx.fillStyle = '#0f172a'
+    ctx.font = '12px sans-serif'
+    ctx.fillText(`${it.label} (${Math.round((it.montant / total) * 100)}%)`, 244, 55 + idx * 36)
+  })
+  return c.toDataURL('image/png')
+}
+
+export async function exporterRapportCompletExcel(p: RapportExcelParams): Promise<void> {
+  const ExcelJS = (await import('exceljs')).default
+  const wb = new ExcelJS.Workbook()
+  const ws = wb.addWorksheet('Rapport', { views: [{ showGridLines: true }] })
+
+  const bordure = {
+    top: { style: 'thin' as const, color: { argb: 'FFE2E8F0' } },
+    left: { style: 'thin' as const, color: { argb: 'FFE2E8F0' } },
+    bottom: { style: 'thin' as const, color: { argb: 'FFE2E8F0' } },
+    right: { style: 'thin' as const, color: { argb: 'FFE2E8F0' } },
+  }
+  const stylerEntete = (row: import('exceljs').Row) => {
+    row.height = 22
+    row.eachCell((cell) => {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } }
+      cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 }
+      cell.alignment = { vertical: 'middle', horizontal: 'left' }
+      cell.border = bordure
+    })
+  }
+  const stylerLigne = (row: import('exceljs').Row, idx: number, colsNum: number[] = []) => {
+    row.height = 20
+    row.eachCell((cell, colNumber) => {
+      if (idx % 2 === 1) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } }
+      cell.border = bordure
+      cell.font = { size: 10, color: { argb: 'FF0F172A' } }
+      if (colsNum.includes(colNumber)) {
+        cell.numFmt = '#,##0'
+        cell.alignment = { vertical: 'middle', horizontal: 'right' }
+      } else {
+        cell.alignment = { vertical: 'middle', horizontal: 'left' }
+      }
+    })
+  }
+
+  ws.mergeCells('A1:D1')
+  ws.getCell('A1').value = p.titre
+  ws.getCell('A1').font = { bold: true, size: 15, color: { argb: 'FF1E3A8A' } }
+  ws.getRow(1).height = 26
+  ws.getCell('A2').value = `Édité le ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`
+  ws.getCell('A2').font = { italic: true, size: 9, color: { argb: 'FF64748B' } }
+  ws.addRow([])
+
+  const titreSection = (texte: string) => {
+    ws.addRow([])
+    const r = ws.addRow([texte])
+    r.height = 22
+    r.getCell(1).font = { bold: true, size: 11, color: { argb: 'FF1E3A8A' } }
+  }
+
+  titreSection('INDICATEURS CLÉS')
+  // Cartes KPI
+  const kpis = [
+    { label: 'ENTRÉES', val: p.totaux.entrees, color: 'FF1E3A8A' },
+    { label: 'DÉPENSES', val: p.totaux.depenses, color: 'FFB45309' },
+    { label: 'SOLDE PÉRIODE', val: p.totaux.soldePeriode, color: p.totaux.soldePeriode >= 0 ? 'FF15803D' : 'FFB91C1C' },
+    { label: 'SOLDE TRÉSORERIE', val: p.totaux.soldeTresorerie, color: p.totaux.soldeTresorerie >= 0 ? 'FF15803D' : 'FFB91C1C' },
+  ]
+  const rKpiLbl = ws.addRow(kpis.map((k) => k.label))
+  rKpiLbl.height = 20
+  rKpiLbl.eachCell((cell) => {
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } }
+    cell.font = { bold: true, size: 10, color: { argb: 'FF475569' } }
+    cell.alignment = { vertical: 'middle', horizontal: 'center' }
+    cell.border = bordure
+  })
+  const rKpiVal = ws.addRow(kpis.map((k) => k.val))
+  rKpiVal.height = 32
+  rKpiVal.eachCell((cell, i) => {
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } }
+    cell.font = { bold: true, size: 14, color: { argb: kpis[i - 1].color } }
+    cell.numFmt = '#,##0 "FCFA"'
+    cell.alignment = { vertical: 'middle', horizontal: 'center' }
+    cell.border = bordure
+  })
+
+  titreSection('ANALYSE GRAPHIQUE')
+  const rowDebutGraph = ws.rowCount
+  for (let i = 0; i < 12; i++) ws.addRow([])
+  const rowTitreGraph = ws.addRow(['Graphique 1 : Évolution des Entrées et Dépenses', '', '', 'Graphique 2 : Répartition de la caisse'])
+  rowTitreGraph.getCell(1).font = { bold: true, italic: true, size: 10, color: { argb: 'FF475569' } }
+  rowTitreGraph.getCell(4).font = { bold: true, italic: true, size: 10, color: { argb: 'FF475569' } }
+  const imgBar = wb.addImage({ base64: dessinerGraphiqueBarres(p.series), extension: 'png' })
+  ws.addImage(imgBar, { tl: { col: 0, row: rowDebutGraph }, ext: { width: 460, height: 215 } })
+  const imgPie = wb.addImage({ base64: dessinerCamembert(p.repartition), extension: 'png' })
+  ws.addImage(imgPie, { tl: { col: 3, row: rowDebutGraph }, ext: { width: 400, height: 215 } })
+
+  titreSection('ÉVOLUTION PAR PÉRIODE')
+  stylerEntete(ws.addRow(['Période', 'Entrées (FCFA)', 'Dépenses (FCFA)', 'Solde (FCFA)']))
+  p.series.forEach((s, idx) => stylerLigne(ws.addRow([s.label, s.entrees, s.sorties, s.entrees - s.sorties]), idx, [2, 3, 4]))
+
+  if (p.mode === 'annee' && p.series.length === 12) {
+    titreSection('RÉSUMÉ TRIMESTRIEL')
+    stylerEntete(ws.addRow(['Trimestre', 'Entrées (FCFA)', 'Dépenses (FCFA)', 'Solde (FCFA)']))
+    for (let t = 0; t < 4; t++) {
+      const slice = p.series.slice(t * 3, t * 3 + 3)
+      const e = slice.reduce((s, x) => s + x.entrees, 0)
+      const d = slice.reduce((s, x) => s + x.sorties, 0)
+      stylerLigne(ws.addRow([`T${t + 1} ${p.annee}`, e, d, e - d]), t, [2, 3, 4])
+    }
+    titreSection('RÉSUMÉ SEMESTRIEL')
+    stylerEntete(ws.addRow(['Semestre', 'Entrées (FCFA)', 'Dépenses (FCFA)', 'Solde (FCFA)']))
+    for (let sIdx = 0; sIdx < 2; sIdx++) {
+      const slice = p.series.slice(sIdx * 6, sIdx * 6 + 6)
+      const e = slice.reduce((s, x) => s + x.entrees, 0)
+      const d = slice.reduce((s, x) => s + x.sorties, 0)
+      stylerLigne(ws.addRow([`S${sIdx + 1} ${p.annee}`, e, d, e - d]), sIdx, [2, 3, 4])
+    }
+    titreSection('ÉCARTS BUDGET')
+    stylerEntete(ws.addRow(['Catégorie', 'Budget prévu (FCFA)', 'Dépensé (FCFA)', 'Écart (FCFA)', 'Taux (%)']))
+    p.ecarts.forEach((e, idx) => {
+      const row = ws.addRow([sansFormule(e.categorie), e.prevu, e.realise, e.ecart, e.taux])
+      stylerLigne(row, idx, [2, 3, 4, 5])
+      const cellEcart = row.getCell(4)
+      cellEcart.font = { bold: true, size: 10, color: { argb: e.ecart >= 0 ? 'FF15803D' : 'FFB91C1C' } }
+    })
+  }
+
+  ws.columns = [
+    { width: 34 },
+    { width: 24 },
+    { width: 24 },
+    { width: 24 },
+    { width: 24 },
+    { width: 24 },
+  ]
+
+  const ajouterOngletTx = (nom: string, typeFiltre: string) => {
+    const sh = wb.addWorksheet(nom)
+    sh.mergeCells('A1:F1')
+    sh.getCell('A1').value = `${nom} — ${p.titre}`
+    sh.getCell('A1').font = { bold: true, size: 14, color: { argb: 'FF1E3A8A' } }
+    sh.getRow(1).height = 24
+    sh.getCell('A2').value = `Édité le ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`
+    sh.getCell('A2').font = { italic: true, size: 9, color: { argb: 'FF64748B' } }
+    sh.addRow([])
+    stylerEntete(sh.addRow(['Date', 'Libellé / Donateur', 'Collaborateur / Bénéficiaire', 'Méthode', 'Référence', 'Montant (FCFA)']))
+    p.transactions.filter((t) => t.type === typeFiltre).forEach((t, idx) => {
+      stylerLigne(sh.addRow([t.date, sansFormule(t.donateur), sansFormule(t.collaborateur), t.methode, sansFormule(t.reference ?? ''), t.montant]), idx, [6])
+    })
+    sh.autoFilter = { from: { row: 4, column: 1 }, to: { row: Math.max(4, sh.rowCount), column: 6 } }
+    sh.columns.forEach((col) => { col.width = 24 })
+  }
+  ajouterOngletTx('Dîmes', 'Dîme')
+  ajouterOngletTx('Offrandes', 'Offrande')
+  ajouterOngletTx('Dépenses', 'Dépense')
+
+  const buf = await wb.xlsx.writeBuffer()
+  declencherTelechargement(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), p.nomFichier)
+}

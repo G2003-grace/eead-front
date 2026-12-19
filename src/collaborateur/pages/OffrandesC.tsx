@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { addOffrande, can, modifierOffrande, supprimerOffrandeC } from '../collabApi'
-import { telechargerCsv } from '../../lib/export'
+import { telechargerCsv, telechargerPdfTableau } from '../../lib/export'
 import { CATEGORIES_OFFRANDES, OFFRANDE_AUTRE, OFFRANDE_SUPPLEMENTAIRE, fcfa } from '../../lib/config'
 import { dateCourte, dernierDimanche, imprimerRecu, MOIS, num } from '../util'
 import Pager from '../../components/Pager'
@@ -147,7 +147,17 @@ export default function OffrandesC({ offrandes, recharger }: Props) {
             <Pager page={page} pages={pages} onPage={setPage} texte={`Affichage de ${liste.length ? (page - 1) * PAGE + 1 : 0} à ${Math.min(page * PAGE, liste.length)} sur ${liste.length} enregistrements`} />
           </div>
           <div className="cb-card cb-row"><div><b>Validation du livre de caisse</b><p className="cb-sub">Les collectes sont consolidées et transmises en temps réel au Conseil des Diacres.</p></div>
-            <button className="cb-btn clair" onClick={() => telechargerCsv(`offrandes-${mois}.csv`, [['Date', 'Heure', 'Catégorie', 'Précision / Séance', 'Mode', 'Référence', 'Montant (FCFA)', 'Reçu'], ...liste.map((o) => [o.date, o.heure, o.categorie || o.seance, o.seance !== (o.categorie || o.seance) ? o.seance : '', o.mode ?? '', o.reference ?? '', o.montant, o.recu])])}>Exporter CSV</button></div>
+            <button className="cb-btn clair" onClick={() => telechargerCsv(`offrandes-${mois}.csv`, [['Date', 'Heure', 'Catégorie', 'Précision / Séance', 'Mode', 'Référence', 'Montant (FCFA)', 'Reçu'], ...liste.map((o) => [o.date, o.heure, o.categorie || o.seance, o.seance !== (o.categorie || o.seance) ? o.seance : '', o.mode ?? '', o.reference ?? '', o.montant, o.recu])])}>Exporter CSV</button>
+            <button className="cb-btn clair" onClick={() => telechargerPdfTableau({
+              nomFichier: `offrandes-${mois}.pdf`,
+              titreDocument: `Offrandes — ${mois}`,
+              resume: [`Enregistrements : ${liste.length}`, `Total : ${fcfa(liste.reduce((s, o) => s + o.montant, 0))}`],
+              entetes: ['Date', 'Catégorie', 'Séance', 'Mode', 'Montant (FCFA)'],
+              lignes: liste.map((o) => [o.date, o.categorie || o.seance, o.seance, o.mode ?? '—', o.montant]),
+              pied: ['TOTAL', '', '', '', liste.reduce((s, o) => s + o.montant, 0)],
+              colonnesDroite: [4],
+              colonnesGras: [1, 4],
+            })}>Exporter PDF</button></div>
         </div> : <AccesRefuse quoi="à la consultation des offrandes" />}
       </div>
     </div>

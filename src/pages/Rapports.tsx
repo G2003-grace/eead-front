@@ -6,7 +6,8 @@ import type { RapportPeriodeData, RepartitionCaisse } from '../lib/api'
 import { notifier } from '../lib/dialogue'
 import type { Budget } from '../lib/types'
 import { fcfa, aujourdhui } from '../lib/config'
-import { telechargerCsv } from '../lib/export'
+import { exporterRapportCompletExcel, telechargerPdfTableau } from '../lib/export'
+import BoutonExporter from '../components/BoutonExporter'
 import Pager from '../components/Pager'
 import GraphiqueSemaines from '../components/GraphiqueSemaines'
 import { AMBRE, BLEU } from '../components/Courbe'
@@ -36,7 +37,7 @@ function VueFinanciere() {
   const [repForm, setRepForm] = useState<RepartitionCaisse>({ microfinance_vert: 0, microfinance_jaune: 0, banque: 0, caisse_physique: 0 })
   const [savingRep, setSavingRep] = useState(false)
   const [prec, setPrec] = useState<{ entrees: number; sorties: number } | undefined>()
-  const [type, setType] = useState('')
+  const [filtreOuvert, setFiltreOuvert] = useState(false)
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
   const charger = useCallback(() => {
@@ -55,8 +56,7 @@ function VueFinanciere() {
   useActualisation(charger) // solde recalculé après chaque saisie, toutes les 30 s et au retour sur l'onglet
 
   const liste = useMemo(() => (d?.transactions ?? []).filter((t) =>
-    (!type || t.type === type) &&
-    `${t.donateur} ${t.collaborateur} ${t.methode} ${t.reference ?? ''}`.toLowerCase().includes(q.toLowerCase())), [d, type, q])
+    `${t.donateur} ${t.collaborateur} ${t.methode} ${t.reference ?? ''}`.toLowerCase().includes(q.toLowerCase())), [d, q])
   if (!d) return <Chargement label="Chargement des rapports…" />
 
   const t = d.totaux
@@ -72,47 +72,86 @@ function VueFinanciere() {
           <h1>Rapports financiers avancés</h1>
           <p className="sub">Analysez les flux financiers de l'EEAD La Bénédiction. Filtrez par période, type de contribution ou collaborateur pour générer des bilans détaillés.</p>
         </div>
-        <div className="btns">
-          <button className="ghost" onClick={() => window.print()}>Imprimer</button>
-          <button className="btn" onClick={() => telechargerCsv(`rapport-${mois}.csv`, [['Date', 'Type', 'Donateur', 'Collaborateur', 'Méthode', 'Référence', 'Montant (FCFA)'], ...liste.map((x) => [quand(x.date), x.type, x.donateur, x.collaborateur, x.methode, x.reference ?? '', x.montant])])}>Exporter</button>
+        <div className="btns" style={{ position: 'relative', display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <button type="button" className="ghost" onClick={() => setFiltreOuvert((v) => !v)}>Filtrer ▾</button>
+          {filtreOuvert && (
+            <div className="card" style={{ position: 'absolute', top: '100%', right: 0, marginTop: 6, zIndex: 50, width: 'min(280px, 90vw)', maxWidth: '90vw', boxSizing: 'border-box', padding: 12, boxShadow: '0 10px 25px rgba(15,23,42,0.12)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <label className="champ">Vue
+                <select value={mode} onChange={(e) => { setMode(e.target.value as 'annee' | 'semestre' | 'trimestre' | 'mois'); setPage(1) }}>
+                  <option value="annee">Annuelle (depuis janvier)</option>
+                  <option value="semestre">Semestrielle</option>
+                  <option value="trimestre">Trimestrielle</option>
+                  <option value="mois">Mensuelle</option>
+                </select>
+              </label>
+              {mode !== 'mois' ? (
+                <label className="champ">Année
+                  <input type="number" min={2020} max={2035} value={annee} onChange={(e) => { setAnnee(Number(e.target.value) || anneeCourante); setPage(1) }} />
+                </label>
+              ) : (
+                <label className="champ">Mois
+                  <input type="month" value={mois} onChange={(e) => { if (e.target.value) { setMois(e.target.value); setPage(1) } }} />
+                </label>
+              )}
+              {mode === 'semestre' && (
+                <label className="champ">Semestre
+                  <select value={semestre} onChange={(e) => { setSemestre(Number(e.target.value)); setPage(1) }}>
+                    <option value={1}>S1 (Janv – Juin)</option>
+                    <option value={2}>S2 (Juil – Déc)</option>
+                  </select>
+                </label>
+              )}
+              {mode === 'trimestre' && (
+                <label className="champ">Trimestre
+                  <select value={trimestre} onChange={(e) => { setTrimestre(Number(e.target.value)); setPage(1) }}>
+                    <option value={1}>T1 (Janv – Mars)</option>
+                    <option value={2}>T2 (Avr – Juin)</option>
+                    <option value={3}>T3 (Juil – Sept)</option>
+                    <option value={4}>T4 (Oct – Déc)</option>
+                  </select>
+                </label>
+              )}
+              <button type="button" className="btn" style={{ padding: '6px 10px', fontSize: 13 }} onClick={() => setFiltreOuvert(false)}>Appliquer</button>
+            </div>
+          )}
+          <BoutonExporter
+            onImprimer={() => window.print()}
+            onExcel={() => {
+              const physique = Math.max(0, d.soldeActuel - (repCaisse.microfinance_vert + repCaisse.microfinance_jaune + repCaisse.banque))
+              const mapPrevu = new Map(budgets.map((b) => [b.categorie, b.montantPrevu]))
+              const cats = [...new Set([...budgets.map((b) => b.categorie), ...Object.keys(d.depensesParCategorie ?? {})])].sort()
+              void exporterRapportCompletExcel({
+                nomFichier: `rapport-complet-${mode}-${annee}.xlsx`,
+                titre: `Rapport financier — ${mode === 'annee' ? `Année ${annee}` : mode === 'semestre' ? `S${semestre} ${annee}` : mode === 'trimestre' ? `T${trimestre} ${annee}` : mois}`,
+                mode,
+                annee,
+                totaux: { entrees: total, depenses: t.depenses, soldePeriode: total - t.depenses, soldeTresorerie: d.soldeTresorerie },
+                series: d.series,
+                repartition: [
+                  { label: 'Microfinance (Vert)', montant: repCaisse.microfinance_vert, couleur: '#16a34a' },
+                  { label: 'Compte Épargne', montant: repCaisse.microfinance_jaune, couleur: '#eab308' },
+                  { label: 'Banque (Bleu)', montant: repCaisse.banque, couleur: '#2563eb' },
+                  { label: 'Caisse (Caisse physique)', montant: physique, couleur: '#475569' },
+                ],
+                ecarts: cats.map((cat) => {
+                  const prevu = mapPrevu.get(cat) ?? 0
+                  const realise = d.depensesParCategorie?.[cat] ?? 0
+                  return { categorie: cat, prevu, realise, ecart: prevu - realise, taux: prevu > 0 ? Math.round((realise / prevu) * 100) : (realise > 0 ? 100 : 0) }
+                }),
+                transactions: liste,
+              })
+            }}
+            onPdf={() => telechargerPdfTableau({
+              nomFichier: `rapport-${mode}-${annee}.pdf`,
+              titreDocument: `Rapport financier — ${mode === 'annee' ? `Année ${annee}` : mode === 'semestre' ? `S${semestre} ${annee}` : mode === 'trimestre' ? `T${trimestre} ${annee}` : mois}`,
+              resume: [`Entrées : ${fcfa(total)}`, `Dépenses : ${fcfa(t.depenses)}`, `Solde période : ${fcfa(total - t.depenses)}`, `Solde trésorerie : ${fcfa(d.soldeTresorerie)}`],
+              entetes: ['Date', 'Type', 'Donateur / Libellé', 'Méthode', 'Montant (FCFA)'],
+              lignes: liste.map((x) => [quand(x.date), x.type, x.donateur, x.methode, x.montant]),
+              colonnesDroite: [4],
+              colonnesGras: [1, 4],
+            })}
+          />
         </div>
-      </div>
-
-      <div className="card rapports-tools">
-        <label className="champ">Vue
-          <select value={mode} onChange={(e) => { setMode(e.target.value as 'annee' | 'semestre' | 'trimestre' | 'mois'); setPage(1) }}>
-            <option value="annee">Annuelle (depuis janvier)</option>
-            <option value="semestre">Semestrielle</option>
-            <option value="trimestre">Trimestrielle</option>
-            <option value="mois">Mensuelle</option>
-          </select>
-        </label>
-        {mode !== 'mois' ? (
-          <label className="champ">Année
-            <input type="number" min={2020} max={2035} value={annee} onChange={(e) => { setAnnee(Number(e.target.value) || anneeCourante); setPage(1) }} />
-          </label>
-        ) : (
-          <label className="champ">Période d'analyse<input type="month" value={mois} onChange={(e) => { if (e.target.value) { setMois(e.target.value); setPage(1) } }} /></label>
-        )}
-        {mode === 'semestre' && (
-          <label className="champ">Semestre
-            <select value={semestre} onChange={(e) => { setSemestre(Number(e.target.value)); setPage(1) }}>
-              <option value={1}>S1 (Janv – Juin)</option>
-              <option value={2}>S2 (Juil – Déc)</option>
-            </select>
-          </label>
-        )}
-        {mode === 'trimestre' && (
-          <label className="champ">Trimestre
-            <select value={trimestre} onChange={(e) => { setTrimestre(Number(e.target.value)); setPage(1) }}>
-              <option value={1}>T1 (Janv – Mars)</option>
-              <option value={2}>T2 (Avr – Juin)</option>
-              <option value={3}>T3 (Juil – Sept)</option>
-              <option value={4}>T4 (Oct – Déc)</option>
-            </select>
-          </label>
-        )}
-        <label className="champ">Type de contribution<select value={type} onChange={(e) => { setType(e.target.value); setPage(1) }}><option value="">Tous les types</option><option>Dîme</option><option>Offrande</option><option>Dépense</option><option>Don Spécial</option></select></label>
       </div>
 
       <div className="stats four">
@@ -239,7 +278,7 @@ function VueFinanciere() {
             </tbody>
           </table>
         </div>
-        <Pager page={page} pages={pages} onPage={setPage} texte={`Affichage de ${liste.length ? (page - 1) * PAGE + 1 : 0} à ${Math.min(page * PAGE, liste.length)} sur ${q || type ? liste.length : d.total} entrées pour la période`} />
+        <Pager page={page} pages={pages} onPage={setPage} texte={`Affichage de ${liste.length ? (page - 1) * PAGE + 1 : 0} à ${Math.min(page * PAGE, liste.length)} sur ${q ? liste.length : d.total} entrées pour la période`} />
       </div>
 
       {repOuvert && (
