@@ -59,6 +59,15 @@ export default function RegistreMensuel({ fideles, dimes, clotures, recharger, m
   const totauxDates = dim.map((_, i) => filtrees.reduce((s, l) => s + l.v[i], 0))
   const totalGeneral = totauxDates.reduce((a, b) => a + b, 0)
   const [exportEnCours, setExportEnCours] = useState(false)
+  const [impression, setImpression] = useState(false)
+
+  const imprimer = () => {
+    setImpression(true)
+    setTimeout(() => {
+      window.print()
+      setImpression(false)
+    }, 60)
+  }
 
   const exporterExcel = async () => {
     setExportEnCours(true)
@@ -225,7 +234,7 @@ export default function RegistreMensuel({ fideles, dimes, clotures, recharger, m
           <div className="cb-cumul"><small>CUMUL CONSOLIDÉ DU MOIS</small><b>{num(total)} <i>FCFA</i></b></div>
           <div className="cb-btns">
             <button className="cb-btn clair" disabled={exportEnCours} onClick={exporterExcel}>{exportEnCours ? 'Export…' : 'Exporter Excel'}</button>
-            <button className="cb-btn clair" onClick={() => window.print()}>Imprimer</button>
+            <button className="cb-btn clair" onClick={imprimer}>Imprimer</button>
           </div>
         </div>
       </div>
@@ -251,7 +260,7 @@ export default function RegistreMensuel({ fideles, dimes, clotures, recharger, m
         <div className="cb-scroll"><table className="cb-registre">
           <thead><tr><th className="dimes-sticky">N° carnet</th><th>Nom</th><th>Prénom</th>{dim.map((d) => <th key={d} className="r">Dim. {d.slice(8, 10)}</th>)}<th className="r cb-th-total">Total mois</th></tr></thead>
           <tbody>
-            {vue.map((l) => {
+            {(impression ? filtrees : vue).map((l) => {
               const editCarnet = edit?.kind === 'fidele' && edit.fideleId === l.f.id && edit.champ === 'carnet'
               const editNom = edit?.kind === 'fidele' && edit.fideleId === l.f.id && edit.champ === 'nom'
               const editPrenom = edit?.kind === 'fidele' && edit.fideleId === l.f.id && edit.champ === 'prenom'
