@@ -144,7 +144,7 @@ function VueFinanciere() {
             onPdf={() => telechargerPdfTableau({
               nomFichier: `rapport-${mode}-${annee}.pdf`,
               titreDocument: `Rapport financier — ${mode === 'annee' ? `Année ${annee}` : mode === 'semestre' ? `S${semestre} ${annee}` : mode === 'trimestre' ? `T${trimestre} ${annee}` : mois}`,
-              resume: [`Entrées : ${fcfa(total)}`, `Dépenses : ${fcfa(t.depenses)}`, `Solde période : ${fcfa(total - t.depenses)}`, `Solde trésorerie : ${fcfa(d.soldeTresorerie)}`],
+              resume: [],
               entetes: ['Date', 'Type', 'Donateur / Libellé', 'Méthode', 'Montant (FCFA)'],
               lignes: liste.map((x) => [quand(x.date), x.type, x.donateur, x.methode, x.montant]),
               colonnesDroite: [4],

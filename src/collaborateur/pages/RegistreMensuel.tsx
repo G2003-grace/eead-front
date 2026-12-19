@@ -219,9 +219,9 @@ export default function RegistreMensuel({ fideles, dimes, clotures, recharger, m
     <div className="cb-page">
       {onglets}
       <div className="cb-card cb-row cb-reg-tete">
-        <div><h1>Registre mensuel des dîmes</h1>
-          <input type="month" value={mois} onChange={(e) => { if (e.target.value) { setMois(e.target.value); setPage(1) } }} aria-label="Mois du registre" /></div>
-        <div className="cb-droite">
+        <div><h1 className="no-print">Registre mensuel des dîmes</h1><h1 className="print-only">Registre du mois de {nomMois(mois)}</h1>
+          <input className="no-print" type="month" value={mois} onChange={(e) => { if (e.target.value) { setMois(e.target.value); setPage(1) } }} aria-label="Mois du registre" /></div>
+        <div className="cb-droite no-print">
           <div className="cb-cumul"><small>CUMUL CONSOLIDÉ DU MOIS</small><b>{num(total)} <i>FCFA</i></b></div>
           <div className="cb-btns">
             <button className="cb-btn clair" disabled={exportEnCours} onClick={exporterExcel}>{exportEnCours ? 'Export…' : 'Exporter Excel'}</button>
@@ -249,7 +249,7 @@ export default function RegistreMensuel({ fideles, dimes, clotures, recharger, m
 
       <div className="cb-card nopad">
         <div className="cb-scroll"><table className="cb-registre">
-          <thead><tr><th className="dimes-sticky">N° carnet</th><th>Nom</th><th>Prénom</th>{dim.map((d) => <th key={d} className="r">Dim. {court(d)}</th>)}<th className="r cb-th-total">Total mois (FCFA)</th></tr></thead>
+          <thead><tr><th className="dimes-sticky">N° carnet</th><th>Nom</th><th>Prénom</th>{dim.map((d) => <th key={d} className="r">Dim. {d.slice(8, 10)}</th>)}<th className="r cb-th-total">Total mois</th></tr></thead>
           <tbody>
             {vue.map((l) => {
               const editCarnet = edit?.kind === 'fidele' && edit.fideleId === l.f.id && edit.champ === 'carnet'
@@ -354,6 +354,9 @@ export default function RegistreMensuel({ fideles, dimes, clotures, recharger, m
           </tbody>
           <tfoot><tr><td colSpan={3} className="dimes-sticky">Σ TOTAL CONSOLIDÉ PAR DATE</td>{totauxDates.map((t, i) => <td key={i} className="r mono">{num(t)}</td>)}<td className="r mono cb-grand">{num(totalGeneral)}</td></tr></tfoot>
         </table></div>
+        <div className="print-only" style={{ padding: '14px 18px', borderTop: '1px solid #e2e8f0', textAlign: 'right', fontSize: 15 }}>
+          <b>Cumul consolidé du mois : {num(totalGeneral)} FCFA</b>
+        </div>
         <Pager page={pageCourante} pages={pages} onPage={setPage} texte={`Affichage de ${filtrees.length ? (pageCourante - 1) * PAGE + 1 : 0} à ${Math.min(pageCourante * PAGE, filtrees.length)} sur ${filtrees.length} fidèles inscrits • Double-cliquez sur une cellule pour éditer`} />
       </div>
 
@@ -362,6 +365,11 @@ export default function RegistreMensuel({ fideles, dimes, clotures, recharger, m
         <div className="cb-card"><small>RÉGULARITÉ DES FIDÈLES</small><h2>{regularite.toFixed(1)}%</h2>
           <div className="cb-prog"><i style={{ width: `${regularite}%` }} /></div><small>sur {dim.length} dimanches en {nomMois(mois).toLowerCase()} {annee}</small></div>
         <div className="cb-card cb-row"><div><small>SIGNATURE &amp; VISAS</small><h2>{VISA.titre}</h2><small>Approuvé le {VISA.approuve}</small></div><span className="cb-vert" aria-hidden><BadgeCheck size={28} /></span></div>
+      </div>
+
+      <div className="print-signatures">
+        <div><b>Le Pasteur</b><br /><small>Signature et cachet</small></div>
+        <div style={{ textAlign: 'right' }}><b>Le Collaborateur</b><br /><small>Signature</small></div>
       </div>
     </div>
   )

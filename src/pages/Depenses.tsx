@@ -91,7 +91,7 @@ export function VueDepenses({ peutAjouter, peutModifier, peutSupprimer, estPaste
   const exporterPdf = () => telechargerPdfTableau({
     nomFichier: `depenses-${mois}.pdf`,
     titreDocument: `Dépenses — ${mois}`,
-    resume: [`Nombre : ${filtree.length}`, `Total : ${fcfa(total)}`],
+    resume: [],
     entetes: ['Date', 'Libellé', 'Catégorie', 'Bénéficiaire', 'Montant (FCFA)'],
     lignes: filtree.map((d) => [d.date, d.titre, d.categorie, d.beneficiaire || '—', d.montant]),
     pied: ['TOTAL', '', '', '', total],

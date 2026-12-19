@@ -111,7 +111,7 @@ export default function SaisieDimes({ fideles, dimes, clotures, recharger, ongle
     void telechargerPdfTableau({
       nomFichier: `recap-dimes-${date}.pdf`,
       titreDocument: `Récapitulatif des dîmes — ${jourComplet(date)}`,
-      resume: [`Saisi par : ${moi.prenom} ${moi.nom}`, `Enregistrements : ${seance.length}`, `Total : ${fcfa(total)}`],
+      resume: [`Saisi par : ${moi.prenom} ${moi.nom}`],
       entetes: ['Fidèle', 'N° carnet', 'Mode', 'Montant (FCFA)'],
       lignes: seance.map((d) => {
         const f = fidele(d.fideleId)
@@ -130,18 +130,18 @@ export default function SaisieDimes({ fideles, dimes, clotures, recharger, ongle
         {onglets}
       </div>
 
-      <div className="cb-card cb-row">
+      <div className="cb-card cb-row no-print">
         <div><h2>Date de collecte active : {jourComplet(date)}</h2><p className="cb-sub">Cette date est conservée automatiquement pour tous les fidèles saisis ci-dessous.</p>
           {editDate && <input type="date" value={date} onChange={(e) => { if (e.target.value) { setDate(e.target.value); setMsg(''); setErr(''); setTout(false) } }} aria-label="Date de collecte" />}</div>
         <button className="cb-btn clair" onClick={() => setEditDate(!editDate)}>Modifier la date de collecte</button>
       </div>
 
-      {cloturee && <p className="cb-info" role="status">Caisse clôturée pour cette séance : les saisies sont verrouillées.</p>}
+      {cloturee && <p className="cb-info no-print" role="status">Caisse clôturée pour cette séance : les saisies sont verrouillées.</p>}
       {msg && <p className="cb-ok" role="status">{msg}</p>}
       {err && <p className="cb-err" role="alert">{err}</p>}
 
       {!cloturee && (can('dimes', 'ajouter') ? (
-        <div className="cb-card cb-saisie">
+        <div className="cb-card cb-saisie no-print">
           <div>
             <label className="cb-champ">Recherche du fidèle ou n° carnet
               <input ref={rech} value={q} placeholder="Nom, prénom ou carnet" onChange={(e) => { setQ(e.target.value); setSel(null); setErr('') }} /></label>
@@ -162,27 +162,31 @@ export default function SaisieDimes({ fideles, dimes, clotures, recharger, ongle
       ) : <AccesRefuse quoi="à l'enregistrement des dîmes" compact />)}
 
       {can('dimes') ? <div className="cb-card cb-fond">
-        <div className="cb-row"><div><h2>Dîmes enregistrées pour la séance du {jourComplet(date)}</h2>
-          <p className="cb-sub">Volume de la séance : {seance.length} fidèles enregistrés{seance[0] && <> • Dernier ajout à {seance[0].heure.slice(0, 5)}</>}</p></div>
+        <div className="cb-row"><div><h2>Enregistrement du {jourComplet(date)}</h2>
+          <p className="cb-sub no-print">Volume de la séance : {seance.length} fidèles enregistrés{seance[0] && <> • Dernier ajout à {seance[0].heure.slice(0, 5)}</>}</p></div>
           <div className="cb-icones"><button aria-label="Imprimer" title="Imprimer" onClick={() => window.print()}><Printer size={18} strokeWidth={2} aria-hidden="true" /></button>
             <button aria-label="Exporter en CSV" onClick={() => telechargerCsv(`dimes-${date}.csv`, [['Fidèle', 'Carnet', 'Mode', 'Référence', 'Heure', 'Montant (FCFA)'], ...seance.map((d) => [`${fidele(d.fideleId)?.nom ?? ''} ${fidele(d.fideleId)?.prenom ?? ''}`, fidele(d.fideleId)?.carnet ?? '', d.mode, d.reference ?? '', d.heure, d.montant])])}>⬇</button></div></div>
         <div className="cb-scroll">
           <table>
-            <thead><tr><th>Fidèle</th><th>N° de carnet</th><th>Mode</th><th>Référence</th><th>Heure de saisie</th><th className="r">Montant</th><th>Action</th></tr></thead>
+            <thead><tr><th>Fidèle</th><th>N° de carnet</th><th>Mode</th><th>Référence</th><th className="no-print">Heure de saisie</th><th className="r">Montant</th><th className="no-print">Action</th></tr></thead>
             <tbody>
               {affichees.map((d) => { const f = fidele(d.fideleId); return (
                 <tr key={d.id}><td><span className="cb-ini">{f ? initiales(f.nom, f.prenom) : '?'}</span><b>{f?.nom} {f?.prenom}</b></td><td><code>N° {f?.carnet}</code></td>
-                  <td>{d.mode}</td><td><code>{d.reference || '—'}</code></td><td>{d.heure}</td><td className="r"><b>{num(d.montant)}</b> FCFA</td>
-                  <td><BoutonAutorise autorise={can('dimes', 'modifier')} className="cb-ic" label="Modifier le montant" onClick={() => void modifier(d)}><Pencil size={16} aria-hidden="true" /></BoutonAutorise>{can('dimes', 'supprimer') && <button className="cb-ic" aria-label="Supprimer" title="Supprimer" onClick={() => void supprimer(d)}><Trash2 size={16} aria-hidden="true" /></button>}</td></tr>) })}
+                  <td>{d.mode}</td><td><code>{d.reference || '—'}</code></td><td className="no-print">{d.heure}</td><td className="r"><b>{num(d.montant)}</b> FCFA</td>
+                  <td className="no-print"><BoutonAutorise autorise={can('dimes', 'modifier')} className="cb-ic" label="Modifier le montant" onClick={() => void modifier(d)}><Pencil size={16} aria-hidden="true" /></BoutonAutorise>{can('dimes', 'supprimer') && <button className="cb-ic" aria-label="Supprimer" title="Supprimer" onClick={() => void supprimer(d)}><Trash2 size={16} aria-hidden="true" /></button>}</td></tr>) })}
               {!seance.length && <tr><td colSpan={7} className="cb-vide">Aucune dîme enregistrée pour cette séance.</td></tr>}
             </tbody>
           </table>
         </div>
         {seance.length > 4 && <button className="cb-lien centre" onClick={() => setTout(!tout)}>{tout ? 'Réduire la liste' : `+ ${seance.length - 4} autres dîmes validées plus tôt pour ce culte`}</button>}
         <div className="cb-row cb-total"><div><b>Total de la séance courante</b><p className="cb-sub">{seance.length} versements comptabilisés</p></div><div>TOTAL : <strong>{num(total)}</strong> FCFA</div></div>
+        <div className="print-signatures">
+          <div><b>Le Pasteur</b><br /><small>Signature et cachet</small></div>
+          <div style={{ textAlign: 'right' }}><b>Le Collaborateur</b><br /><small>{moi.prenom} {moi.nom} — Signature</small></div>
+        </div>
       </div> : <AccesRefuse quoi="à la consultation des dîmes enregistrées" />}
 
-      <div className="cb-card cb-row"><p className="cb-sub">La clôture définitive de la séance génère automatiquement le procès-verbal pour le Trésorier Général.</p>
+      <div className="cb-card cb-row no-print"><p className="cb-sub">La clôture définitive de la séance génère automatiquement le procès-verbal pour le Trésorier Général.</p>
         {!cloturee && <BoutonAutorise autorise={can('dimes', 'ajouter')} className="cb-btn clair" onClick={() => void cloturer()}>Vérifier et valider</BoutonAutorise>}</div>
 
       {recapOuvert && (
