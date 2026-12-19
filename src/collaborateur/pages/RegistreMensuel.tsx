@@ -362,7 +362,7 @@ export default function RegistreMensuel({ fideles, dimes, clotures, recharger, m
 
       <div className="cb-trois">
         <div className="cb-card"><small>DÉPÔT BANCAIRE ASSOCIÉ</small><h2>{DEPOT.libelle}</h2><small>{DEPOT.detail} • Validé le {DEPOT.valide}</small></div>
-        <div className="cb-card"><small>RÉGULARITÉ DES FIDÈLES</small><h2>{regularite.toFixed(1)}%</h2>
+        <div className="cb-card no-print"><small>RÉGULARITÉ DES FIDÈLES</small><h2>{regularite.toFixed(1)}%</h2>
           <div className="cb-prog"><i style={{ width: `${regularite}%` }} /></div><small>sur {dim.length} dimanches en {nomMois(mois).toLowerCase()} {annee}</small></div>
         <div className="cb-card cb-row"><div><small>SIGNATURE &amp; VISAS</small><h2>{VISA.titre}</h2><small>Approuvé le {VISA.approuve}</small></div><span className="cb-vert" aria-hidden><BadgeCheck size={28} /></span></div>
       </div>
