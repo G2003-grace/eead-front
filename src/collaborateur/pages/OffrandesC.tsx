@@ -151,7 +151,7 @@ export default function OffrandesC({ offrandes, recharger }: Props) {
             <button className="cb-btn clair" onClick={() => telechargerPdfTableau({
               nomFichier: `offrandes-${mois}.pdf`,
               titreDocument: `Offrandes — ${mois}`,
-              resume: [`Enregistrements : ${liste.length}`, `Total : ${fcfa(liste.reduce((s, o) => s + o.montant, 0))}`],
+              resume: [],
               entetes: ['Date', 'Catégorie', 'Séance', 'Mode', 'Montant (FCFA)'],
               lignes: liste.map((o) => [o.date, o.categorie || o.seance, o.seance, o.mode ?? '—', o.montant]),
               pied: ['TOTAL', '', '', '', liste.reduce((s, o) => s + o.montant, 0)],

@@ -128,3 +128,22 @@
 .total-card.bilan .bilan-lignes > div { gap: 12px; flex-wrap: wrap; }
 .cb-top-grid { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(320px, 1.4fr); gap: 16px; align-items: stretch; margin-bottom: 16px; max-width: 100%; }
 @media (max-width: 900px) { .cb-top-grid { grid-template-columns: 1fr; } }
+
+@media print { .stats, .cb-stats, .total-card, .bilan { display: none !important; } }
+.print-only, .print-signatures { display: none; }
+@media print {
+  .no-print { display: none !important; }
+  .cb-scroll { overflow: visible !important; }
+  .print-only { display: block !important; }
+  .print-signatures { display: flex !important; justify-content: space-between; margin-top: 40px; padding-top: 16px; }
+  .print-signatures > div { width: 42%; border-top: 1px solid #94a3b8; padding-top: 8px; font-size: 13px; }
+}
+@media print {
+  .cb-head { display: none !important; }
+  .cb-page, .cb-card { overflow: visible !important; box-shadow: none !important; }
+  ::-webkit-scrollbar { display: none !important; }
+}
+@media print {
+  .cb-registre th, .cb-registre td { padding: 4px 6px !important; font-size: 11px !important; }
+  .cb-trois { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 10px !important; margin-top: 14px !important; }
+}
